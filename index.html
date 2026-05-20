@@ -1,0 +1,1998 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>PawHub</title>
+<style>
+  :root {
+    --blue: #3B82F6; --blue-d: #1D4ED8;
+    --green: #22C55E; --green-d: #15803D;
+    --red: #EF4444; --red-d: #B91C1C;
+    --purple: #8B5CF6; --gold: #F59E0B;
+    --bg: #F2F4F8; --card: #fff;
+    --text: #0F172A; --sub: #64748B;
+    --border: rgba(0,0,0,0.07);
+  }
+  * { margin:0; padding:0; box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
+  html,body { width:100%; height:100%; font-family:-apple-system,BlinkMacSystemFont,'SF Pro Display','Segoe UI',sans-serif; overflow:hidden; background:#111; }
+  #app { width:100%; height:100%; max-width:430px; margin:0 auto; position:relative; overflow:hidden; background:var(--bg); box-shadow:0 0 80px rgba(0,0,0,0.6); }
+
+  .view { position:absolute; inset:0; display:none; flex-direction:column; background:var(--bg); }
+  .view.active { display:flex; }
+  .scroll { flex:1; overflow-y:auto; overflow-x:hidden; -webkit-overflow-scrolling:touch; }
+  .scroll::-webkit-scrollbar { display:none; }
+
+  /* STATUS BAR */
+  .sbar { height:50px; flex-shrink:0; display:flex; align-items:flex-end; justify-content:space-between; padding:0 22px 8px; font-size:13px; font-weight:700; }
+  .sbar.w { color:white; } .sbar.d { color:var(--text); }
+  .sicons { display:flex; gap:5px; align-items:center; }
+
+  /* BOTTOM NAV */
+  .bnav { height:80px; flex-shrink:0; background:rgba(255,255,255,0.97); backdrop-filter:blur(24px); border-top:1px solid var(--border); display:flex; align-items:center; justify-content:space-around; padding:0 8px 18px; }
+  .ni { display:flex; flex-direction:column; align-items:center; gap:3px; cursor:pointer; padding:7px 14px; border-radius:16px; transition:transform .12s; position:relative; }
+  .ni:active { transform:scale(.84); }
+  .ni .ico { font-size:22px; line-height:1; }
+  .ni .lbl { font-size:10px; font-weight:600; color:#94A3B8; }
+  .ni.act .lbl { color:var(--blue); }
+  .ni.act::after { content:''; position:absolute; bottom:-2px; left:50%; transform:translateX(-50%); width:18px; height:3px; border-radius:2px; background:var(--blue); }
+
+  /* TOAST */
+  .toast { position:fixed; bottom:96px; left:50%; transform:translateX(-50%) translateY(20px); max-width:370px; width:calc(100% - 36px); background:rgba(10,14,28,0.93); backdrop-filter:blur(20px); color:#fff; padding:13px 20px; border-radius:18px; font-size:13px; font-weight:600; text-align:center; z-index:9999; opacity:0; transition:all .3s cubic-bezier(.34,1.56,.64,1); pointer-events:none; }
+  .toast.show { opacity:1; transform:translateX(-50%) translateY(0); }
+
+  /* BUTTONS */
+  .btn { width:100%; padding:15px 20px; border-radius:18px; border:none; font-size:15px; font-weight:700; color:white; cursor:pointer; transition:transform .12s,opacity .12s; }
+  .btn:active { transform:scale(.97); opacity:.9; }
+  .btn.blue { background:linear-gradient(135deg,#3B82F6,#1D4ED8); box-shadow:0 8px 24px rgba(59,130,246,.35); }
+  .btn.green { background:linear-gradient(135deg,#22C55E,#15803D); box-shadow:0 8px 24px rgba(34,197,94,.3); }
+  .btn.red { background:linear-gradient(135deg,#EF4444,#B91C1C); box-shadow:0 8px 24px rgba(239,68,68,.3); }
+  .btn.ghost { background:#F1F5F9; color:#475569; box-shadow:none; }
+  .btn.outline { background:transparent; border:2px solid var(--blue); color:var(--blue); box-shadow:none; }
+
+  /* CHIPS */
+  .chip { display:inline-flex; align-items:center; gap:3px; font-size:10px; font-weight:800; padding:3px 9px; border-radius:8px; }
+  .chip.g { background:#DCFCE7; color:#15803D; } .chip.b { background:#DBEAFE; color:#1D4ED8; }
+  .chip.r { background:#FEE2E2; color:#B91C1C; } .chip.o { background:#FEF3C7; color:#92400E; }
+  .chip.pu { background:#EDE9FE; color:#6D28D9; } .chip.wh { background:rgba(255,255,255,.2); color:white; }
+
+  .sec { font-size:17px; font-weight:800; color:var(--text); padding:18px 20px 10px; letter-spacing:-.3px; }
+  .card { background:var(--card); border-radius:22px; margin:0 16px 12px; box-shadow:0 2px 16px rgba(0,0,0,.07); overflow:hidden; }
+
+  /* SHARED HEADERS */
+  .hdr { padding:0 20px 22px; flex-shrink:0; }
+  .hdr-title { color:white; font-size:26px; font-weight:900; letter-spacing:-.5px; margin-bottom:4px; }
+  .hdr-sub { color:rgba(255,255,255,.68); font-size:13px; margin-bottom:14px; }
+  .info-strip { background:rgba(255,255,255,.12); border:1px solid rgba(255,255,255,.18); border-radius:14px; padding:12px 14px; display:flex; align-items:center; gap:10px; }
+  .info-strip .ii { font-size:20px; flex-shrink:0; }
+  .info-strip .it { font-size:12px; color:rgba(255,255,255,.82); line-height:1.45; }
+  .info-strip .it strong { color:white; }
+
+  /* PHOTO HELPERS */
+  .photo-cover { background-size:cover; background-position:center; }
+
+  /* ================================================================
+     SPLASH
+  ================================================================ */
+  #splash { overflow:hidden; background:#000; }
+  .splash-hero { position:absolute; inset:0; background-image:url('https://images.unsplash.com/photo-1587300003388-59208cc962cb?w=900&q=85&fit=crop'); background-size:cover; background-position:center 30%; animation:heroZoom 8s ease-out forwards; }
+  @keyframes heroZoom { from{transform:scale(1.07)} to{transform:scale(1)} }
+  .splash-overlay { position:absolute; inset:0; background:linear-gradient(to bottom,rgba(0,0,0,.15) 0%,rgba(0,0,0,.04) 28%,rgba(0,0,0,.5) 55%,rgba(0,0,0,.93) 100%); }
+
+  .photo-strip { position:absolute; top:56px; right:16px; display:flex; flex-direction:column; gap:10px; z-index:5; }
+  .ps-photo { width:64px; height:64px; border-radius:18px; background-size:cover; background-position:center; border:2.5px solid rgba(255,255,255,.4); box-shadow:0 6px 20px rgba(0,0,0,.45); animation:psFade .5s ease-out both; }
+  .ps-photo:nth-child(1){animation-delay:.4s} .ps-photo:nth-child(2){animation-delay:.6s} .ps-photo:nth-child(3){animation-delay:.8s}
+  @keyframes psFade { from{opacity:0;transform:translateX(16px)} to{opacity:1;transform:translateX(0)} }
+
+  .splash-trust { position:absolute; top:58px; left:20px; z-index:5; background:rgba(255,255,255,.13); backdrop-filter:blur(16px); border:1px solid rgba(255,255,255,.22); border-radius:22px; padding:7px 14px; display:flex; align-items:center; gap:7px; animation:fadeD .5s ease-out .3s both; }
+  @keyframes fadeD { from{opacity:0;transform:translateY(-10px)} to{opacity:1;transform:translateY(0)} }
+  .st-dot { width:8px; height:8px; border-radius:50%; background:#22C55E; box-shadow:0 0 6px rgba(34,197,94,.9); }
+  .st-txt { font-size:11px; font-weight:700; color:white; }
+
+  .splash-content { position:absolute; bottom:0; left:0; right:0; z-index:10; padding:0 22px 44px; animation:fadeU .6s ease-out .15s both; }
+  @keyframes fadeU { from{opacity:0;transform:translateY(24px)} to{opacity:1;transform:translateY(0)} }
+  .splash-logo-row { display:flex; align-items:center; gap:10px; margin-bottom:12px; }
+  .splash-logo-icon { width:46px; height:46px; background:linear-gradient(135deg,#3B82F6,#8B5CF6); border-radius:14px; display:flex; align-items:center; justify-content:center; font-size:24px; box-shadow:0 6px 20px rgba(59,130,246,.5); }
+  .splash-logo-text { font-size:30px; font-weight:900; color:white; letter-spacing:-1px; }
+  .splash-headline { font-size:38px; font-weight:900; color:white; line-height:1.08; letter-spacing:-1.2px; margin-bottom:12px; }
+  .splash-headline span { background:linear-gradient(135deg,#60A5FA,#A78BFA); -webkit-background-clip:text; -webkit-text-fill-color:transparent; background-clip:text; }
+  .splash-desc { font-size:15px; color:rgba(255,255,255,.65); line-height:1.55; margin-bottom:20px; }
+  .splash-stats { display:flex; gap:10px; margin-bottom:22px; }
+  .ss { flex:1; background:rgba(255,255,255,.1); backdrop-filter:blur(12px); border:1px solid rgba(255,255,255,.15); border-radius:16px; padding:11px 8px; text-align:center; }
+  .ss .n { font-size:19px; font-weight:900; color:white; }
+  .ss .l { font-size:10px; color:rgba(255,255,255,.52); margin-top:3px; line-height:1.3; }
+  .splash-cta { width:100%; padding:18px; border-radius:22px; border:none; background:linear-gradient(135deg,#3B82F6,#8B5CF6); color:white; font-size:17px; font-weight:800; cursor:pointer; box-shadow:0 12px 40px rgba(59,130,246,.45); transition:transform .12s; margin-bottom:14px; }
+  .splash-cta:active { transform:scale(.97); }
+  .splash-link { text-align:center; color:rgba(255,255,255,.42); font-size:13px; cursor:pointer; }
+  .splash-link span { color:rgba(255,255,255,.8); font-weight:700; }
+
+  /* ================================================================
+     HOME
+  ================================================================ */
+  #home { background:var(--bg); }
+  .home-hdr { padding:0 20px 22px; background:linear-gradient(160deg,#0d1b4a 0%,#1e3a8a 60%,#2563EB 100%); border-radius:0 0 32px 32px; position:relative; overflow:hidden; }
+  .home-hdr::after { content:''; position:absolute; inset:0; background-image:url('https://images.unsplash.com/photo-1548199973-03cce0bbc87b?w=600&q=60&fit=crop'); background-size:cover; background-position:center; opacity:.08; pointer-events:none; }
+  .home-greet { color:rgba(255,255,255,.55); font-size:13px; margin-bottom:3px; font-weight:500; position:relative; z-index:1; }
+  .home-name { color:white; font-size:24px; font-weight:900; margin-bottom:18px; letter-spacing:-.5px; position:relative; z-index:1; }
+  .home-alert { background:rgba(239,68,68,.15); border:1px solid rgba(239,68,68,.4); border-radius:16px; padding:12px 14px; display:flex; align-items:center; gap:10px; cursor:pointer; transition:opacity .15s; position:relative; z-index:1; overflow:hidden; }
+  .home-alert:active { opacity:.8; }
+  .ha-img { width:44px; height:44px; border-radius:12px; background-size:cover; background-position:center; flex-shrink:0; border:2px solid rgba(255,255,255,.25); }
+  .ha-txt { flex:1; }
+  .ha-title { color:white; font-size:12px; font-weight:800; }
+  .ha-sub { color:rgba(255,255,255,.55); font-size:11px; margin-top:1px; }
+  .ha-dot { width:8px; height:8px; border-radius:50%; background:#EF4444; flex-shrink:0; box-shadow:0 0 0 0 rgba(239,68,68,.6); animation:pulse 1.6s infinite; }
+  @keyframes pulse { 0%{box-shadow:0 0 0 0 rgba(239,68,68,.6)} 70%{box-shadow:0 0 0 8px rgba(239,68,68,0)} 100%{box-shadow:0 0 0 0 rgba(239,68,68,0)} }
+
+  .qa-row { display:flex; gap:10px; padding:16px 16px 4px; }
+  .qa { flex:1; background:var(--card); border-radius:20px; padding:14px 6px 12px; display:flex; flex-direction:column; align-items:center; gap:5px; box-shadow:0 2px 14px rgba(0,0,0,.07); cursor:pointer; transition:transform .12s; overflow:hidden; }
+  .qa:active { transform:scale(.9); }
+  .qa .qi { font-size:26px; line-height:1; }
+  .qa .ql { font-size:10px; font-weight:700; color:var(--sub); text-align:center; line-height:1.3; }
+
+  /* Pet pills with real photos */
+  .pets-row { display:flex; gap:10px; padding:0 16px 4px; overflow-x:auto; }
+  .pets-row::-webkit-scrollbar { display:none; }
+  .pet-pill { flex-shrink:0; background:var(--card); border-radius:18px; padding:10px 14px; display:flex; align-items:center; gap:10px; box-shadow:0 2px 12px rgba(0,0,0,.07); cursor:pointer; transition:transform .12s; }
+  .pet-pill:active { transform:scale(.92); }
+  .pet-avatar-img { width:40px; height:40px; border-radius:12px; background-size:cover; background-position:center; flex-shrink:0; }
+  .pet-pill .pn { font-size:13px; font-weight:800; color:var(--text); }
+  .pet-pill .ps { font-size:10px; color:var(--green-d); font-weight:600; margin-top:1px; }
+  .pet-pill.add { border:2px dashed #CBD5E1; background:#F8FAFC; }
+  .pet-pill.add .pn { color:var(--sub); }
+  .pet-pill.add .pe { font-size:24px; }
+
+  /* Alert card */
+  .alert-card { background:linear-gradient(135deg,#FFF7ED,#FEF3C7); border:1.5px solid #FCD34D; border-radius:20px; margin:0 16px 12px; padding:14px; cursor:pointer; transition:transform .12s; display:flex; gap:12px; align-items:center; }
+  .alert-card:active { transform:scale(.98); }
+  .ac-photo { width:56px; height:56px; border-radius:14px; background-size:cover; background-position:center; flex-shrink:0; border:2px solid rgba(245,158,11,.3); }
+  .ac-body { flex:1; }
+  .ac-title { font-size:13px; font-weight:800; color:#92400E; margin-bottom:2px; }
+  .ac-sub { font-size:12px; color:#B45309; margin-bottom:4px; }
+  .ac-meta { font-size:11px; color:#D97706; font-weight:600; }
+
+  .clist-item { display:flex; align-items:center; gap:12px; padding:11px 16px; border-bottom:1px solid #F1F5F9; }
+  .clist-item:last-child { border-bottom:none; }
+  .ci-ico { font-size:22px; flex-shrink:0; }
+  .ci-name { font-size:13px; font-weight:700; color:var(--text); }
+  .ci-desc { font-size:11px; color:var(--sub); margin-top:1px; }
+
+  /* ================================================================
+     PASSPORT
+  ================================================================ */
+  #passport { background:var(--bg); }
+  .passport-card { background:var(--card); border-radius:24px; margin:16px 16px 0; box-shadow:0 8px 32px rgba(0,0,0,.1); overflow:hidden; }
+  .pc-top { background:linear-gradient(135deg,#1e1b4b,#4F46E5); padding:18px 18px 16px; display:flex; align-items:center; gap:14px; }
+  .pc-dogphoto { width:70px; height:70px; border-radius:16px; background-size:cover; background-position:center; flex-shrink:0; border:2.5px solid rgba(255,255,255,.35); box-shadow:0 4px 16px rgba(0,0,0,.3); }
+  .pc-name { font-size:22px; font-weight:900; color:white; letter-spacing:-.5px; }
+  .pc-breed { font-size:13px; color:rgba(255,255,255,.65); margin:3px 0 8px; }
+  .pc-chips { display:flex; gap:5px; flex-wrap:wrap; }
+  .pc-rows { padding:4px 0; }
+  .pc-row { display:flex; justify-content:space-between; align-items:center; padding:12px 18px; border-bottom:1px solid #F1F5F9; }
+  .pc-row:last-child { border-bottom:none; }
+  .pc-rl { font-size:13px; color:var(--sub); }
+  .pc-rv { font-size:13px; font-weight:700; color:var(--text); }
+  .pc-rv.ok { color:var(--green-d); } .pc-rv.warn { color:#D97706; }
+  .tl { padding:16px 20px; }
+  .tl-item { display:flex; gap:13px; margin-bottom:16px; }
+  .tl-item:last-child { margin-bottom:0; }
+  .tl-dot { width:10px; height:10px; border-radius:50%; flex-shrink:0; margin-top:3px; }
+  .tl-dot.g{background:var(--green)} .tl-dot.b{background:var(--blue)} .tl-dot.o{background:var(--gold)}
+  .tl-ev { font-size:13px; font-weight:700; color:var(--text); }
+  .tl-dt { font-size:11px; color:var(--sub); margin-top:2px; }
+  /* QR inside passport */
+  .pc-qr { width:68px; height:68px; background:white; border-radius:12px; padding:7px; flex-shrink:0; }
+  .pc-qr svg { width:100%; height:100%; }
+
+  /* ================================================================
+     LOST & FOUND
+  ================================================================ */
+  #lostfound { background:var(--bg); }
+  .lf-hdr { background:linear-gradient(160deg,#450a0a 0%,#991B1B 50%,#EF4444 100%); padding:0 20px 22px; border-radius:0 0 32px 32px; }
+  .lf-stats { display:flex; gap:8px; }
+  .lf-s { flex:1; background:rgba(255,255,255,.13); border-radius:14px; padding:11px 8px; text-align:center; }
+  .lf-s .n { font-size:18px; font-weight:900; color:white; }
+  .lf-s .l { font-size:10px; color:rgba(255,255,255,.58); margin-top:3px; line-height:1.3; }
+  .lf-tabs { display:flex; background:var(--card); margin:14px 16px 0; border-radius:18px; padding:4px; box-shadow:0 2px 12px rgba(0,0,0,.07); }
+  .lf-tab { flex:1; padding:10px 4px; text-align:center; font-size:12px; font-weight:700; color:#94A3B8; border-radius:14px; cursor:pointer; transition:all .2s; }
+  .lf-tab.act { background:linear-gradient(135deg,#EF4444,#B91C1C); color:white; }
+
+  /* Lost card with real photo */
+  .lost-card { background:var(--card); border-radius:22px; margin:0 16px 12px; overflow:hidden; box-shadow:0 3px 16px rgba(0,0,0,.08); cursor:pointer; transition:transform .12s; }
+  .lost-card:active { transform:scale(.98); }
+  .lc-photo { height:170px; background-size:cover; background-position:center; position:relative; }
+  .lc-photo::after { content:''; position:absolute; bottom:0; left:0; right:0; height:70px; background:linear-gradient(to bottom,transparent,rgba(0,0,0,.55)); }
+  .lc-urgent { position:absolute; top:10px; right:10px; background:#EF4444; color:white; font-size:10px; font-weight:900; padding:4px 10px; border-radius:10px; letter-spacing:.4px; animation:blink 1.6s infinite; z-index:2; }
+  .lc-reunited { position:absolute; top:10px; left:10px; background:#22C55E; color:white; font-size:10px; font-weight:900; padding:4px 10px; border-radius:10px; z-index:2; }
+  @keyframes blink { 0%,100%{opacity:1}50%{opacity:.55} }
+  .lc-body { padding:12px 16px 16px; }
+  .lc-name { font-size:15px; font-weight:800; color:var(--text); margin-bottom:3px; }
+  .lc-desc { font-size:12px; color:var(--sub); margin-bottom:6px; }
+  .lc-loc { font-size:12px; font-weight:700; color:var(--red); }
+  .lc-time { font-size:11px; color:#CBD5E1; margin-top:3px; }
+  .lc-btns { display:flex; gap:8px; margin-top:11px; }
+  .lc-btn { flex:1; padding:10px; border-radius:13px; border:none; font-size:12px; font-weight:700; cursor:pointer; transition:transform .12s; }
+  .lc-btn:active { transform:scale(.95); }
+  .lc-btn.g { background:#DCFCE7; color:var(--green-d); }
+  .lc-btn.s { background:#F1F5F9; color:var(--sub); }
+
+  /* Shelter card */
+  .shelter-card { background:var(--card); border-radius:20px; margin:0 16px 10px; overflow:hidden; box-shadow:0 2px 14px rgba(0,0,0,.07); cursor:pointer; transition:transform .12s; }
+  .shelter-card:active { transform:scale(.98); }
+  .sh-photo { height:90px; background-size:cover; background-position:center; position:relative; }
+  .sh-photo::after { content:''; position:absolute; inset:0; background:rgba(0,0,0,.25); }
+  .sh-body { padding:11px 14px 13px; display:flex; align-items:center; gap:10px; }
+  .sh-info { flex:1; }
+  .sh-name { font-size:14px; font-weight:800; color:var(--text); margin-bottom:2px; }
+  .sh-meta { font-size:11px; color:var(--sub); margin-bottom:6px; }
+  .cap-bar { height:6px; background:#E2E8F0; border-radius:3px; overflow:hidden; }
+  .cap-fill { height:100%; border-radius:3px; }
+
+  /* ================================================================
+     LISTINGS
+  ================================================================ */
+  #listings { background:var(--bg); }
+  .lst-hdr { background:linear-gradient(160deg,#0c1a3a 0%,#1E40AF 60%,#2563EB 100%); padding:0 20px 22px; border-radius:0 0 32px 32px; }
+  .filter-row { display:flex; gap:7px; padding:12px 16px 4px; overflow-x:auto; }
+  .filter-row::-webkit-scrollbar { display:none; }
+  .fchip { flex-shrink:0; padding:8px 15px; border-radius:22px; font-size:12px; font-weight:700; cursor:pointer; border:1.5px solid #E2E8F0; background:var(--card); color:var(--sub); transition:all .15s; }
+  .fchip.act { background:var(--blue); color:white; border-color:var(--blue); box-shadow:0 4px 12px rgba(59,130,246,.3); }
+
+  /* LISTING GRID */
+  .listing-grid { display:grid; grid-template-columns:1fr 1fr; gap:12px; padding:10px 14px 14px; }
+  .lst-card { background:var(--card); border-radius:20px; overflow:hidden; box-shadow:0 3px 14px rgba(0,0,0,.08); cursor:pointer; transition:transform .12s; }
+  .lst-card:active { transform:scale(.94); }
+  .lst-photo { height:148px; background-size:cover; background-position:center; position:relative; }
+  .lst-fav { position:absolute; top:8px; right:8px; width:28px; height:28px; background:rgba(0,0,0,.35); backdrop-filter:blur(4px); border-radius:50%; display:flex; align-items:center; justify-content:center; font-size:14px; cursor:pointer; }
+  .lst-v { position:absolute; bottom:8px; right:8px; background:rgba(34,197,94,.92); color:white; font-size:8px; font-weight:900; padding:3px 8px; border-radius:8px; backdrop-filter:blur(4px); }
+  .lst-t { position:absolute; top:8px; left:8px; color:white; font-size:9px; font-weight:900; padding:3px 8px; border-radius:8px; }
+  .lst-t.br{background:#3B82F6} .lst-t.ad{background:#8B5CF6} .lst-t.sh{background:#F59E0B} .lst-t.pg{background:#0F172A}
+  .lst-body { padding:10px 12px 12px; }
+  .lst-name { font-size:15px; font-weight:800; color:var(--text); }
+  .lst-breed { font-size:10px; color:#94A3B8; margin:2px 0 6px; }
+  .lst-price { font-size:17px; font-weight:900; color:var(--blue); }
+  .lst-price.free { color:#22C55E; }
+  .lst-bottom { display:flex; align-items:center; justify-content:space-between; margin-top:5px; }
+  .lst-loc { font-size:10px; color:#94A3B8; }
+  .lst-chip-mini { font-size:8px; color:var(--green-d); font-weight:800; background:#DCFCE7; padding:2px 6px; border-radius:5px; }
+
+  /* SELL BUTTON */
+  .sell-btn { margin:12px 14px 0; background:linear-gradient(135deg,#22C55E,#15803D); color:white; border:none; border-radius:18px; width:calc(100% - 28px); padding:15px; font-size:15px; font-weight:800; cursor:pointer; display:flex; align-items:center; justify-content:center; gap:8px; box-shadow:0 6px 20px rgba(34,197,94,.35); transition:transform .12s; }
+  .sell-btn:active { transform:scale(.97); }
+
+  /* ── PET DETAIL VIEW ── */
+  #pet-detail { background:var(--bg); }
+  .pd-hero { height:280px; background-size:cover; background-position:center; position:relative; flex-shrink:0; }
+  .pd-hero-overlay { position:absolute; inset:0; background:linear-gradient(to bottom, rgba(0,0,0,.3) 0%, transparent 40%, transparent 60%, rgba(0,0,0,.7) 100%); }
+  .pd-back { position:absolute; top:52px; left:16px; width:36px; height:36px; background:rgba(0,0,0,.4); backdrop-filter:blur(8px); border-radius:50%; display:flex; align-items:center; justify-content:center; cursor:pointer; font-size:18px; }
+  .pd-hero-fav { position:absolute; top:52px; right:16px; width:36px; height:36px; background:rgba(0,0,0,.4); backdrop-filter:blur(8px); border-radius:50%; display:flex; align-items:center; justify-content:center; cursor:pointer; font-size:18px; }
+  .pd-hero-badge { position:absolute; bottom:14px; left:16px; background:rgba(34,197,94,.9); color:white; font-size:10px; font-weight:900; padding:5px 12px; border-radius:10px; display:flex; align-items:center; gap:5px; }
+  .pd-hero-type { position:absolute; bottom:14px; right:16px; color:white; font-size:10px; font-weight:900; padding:5px 12px; border-radius:10px; }
+  .pd-hero-type.br{background:#3B82F6} .pd-hero-type.ad{background:#8B5CF6} .pd-hero-type.sh{background:#F59E0B} .pd-hero-type.pg{background:#0F172A}
+
+  .pd-body { padding:18px 16px; }
+  .pd-title-row { display:flex; align-items:flex-start; justify-content:space-between; gap:8px; }
+  .pd-name { font-size:26px; font-weight:900; color:var(--text); letter-spacing:-.5px; }
+  .pd-price { font-size:26px; font-weight:900; color:var(--blue); white-space:nowrap; }
+  .pd-price.free { color:#22C55E; }
+  .pd-meta { display:flex; flex-wrap:wrap; gap:6px; margin:6px 0 14px; }
+  .pd-tag { font-size:11px; color:var(--sub); background:#F1F5F9; padding:4px 10px; border-radius:8px; font-weight:600; }
+
+  .pd-id-strip { background:linear-gradient(135deg,#0c1a3a,#1E40AF); border-radius:16px; padding:14px 16px; display:flex; align-items:center; gap:12px; margin-bottom:14px; cursor:pointer; }
+  .pd-id-strip-ico { font-size:26px; }
+  .pd-id-strip-body { flex:1; }
+  .pd-id-strip-title { font-size:13px; font-weight:800; color:white; margin-bottom:2px; }
+  .pd-id-strip-sub { font-size:10px; color:rgba(255,255,255,.65); }
+  .pd-id-strip-arrow { font-size:18px; color:rgba(255,255,255,.5); }
+
+  .pd-section { background:var(--card); border-radius:18px; padding:16px; margin-bottom:14px; box-shadow:0 2px 10px rgba(0,0,0,.06); }
+  .pd-sec-label { font-size:11px; font-weight:800; color:#94A3B8; letter-spacing:.5px; text-transform:uppercase; margin-bottom:10px; }
+  .pd-desc { font-size:14px; color:var(--sub); line-height:1.65; }
+
+  .pd-seller { display:flex; align-items:center; gap:12px; }
+  .pd-seller-avatar { width:48px; height:48px; border-radius:50%; background:linear-gradient(135deg,#3B82F6,#8B5CF6); display:flex; align-items:center; justify-content:center; font-size:20px; font-weight:900; color:white; flex-shrink:0; }
+  .pd-seller-name { font-size:15px; font-weight:800; color:var(--text); }
+  .pd-seller-meta { font-size:11px; color:#94A3B8; margin-top:2px; }
+  .pd-seller-badge { font-size:9px; font-weight:800; background:#DBEAFE; color:#1D4ED8; padding:2px 7px; border-radius:6px; margin-top:4px; display:inline-block; }
+  .pd-seller-rating { margin-left:auto; text-align:center; }
+  .pd-seller-stars { font-size:16px; }
+  .pd-seller-rcount { font-size:10px; color:#94A3B8; }
+
+  .pd-stats { display:grid; grid-template-columns:1fr 1fr 1fr; gap:8px; }
+  .pd-stat { background:#F8FAFC; border-radius:12px; padding:10px; text-align:center; }
+  .pd-stat-val { font-size:16px; font-weight:900; color:var(--text); }
+  .pd-stat-lbl { font-size:9px; color:#94A3B8; font-weight:600; margin-top:2px; }
+
+  .pd-cta { position:sticky; bottom:0; background:rgba(255,255,255,.97); backdrop-filter:blur(16px); padding:12px 16px 28px; border-top:1px solid #F1F5F9; display:flex; gap:10px; }
+  .pd-cta-call { flex:0 0 52px; height:52px; border-radius:14px; background:#F1F5F9; border:none; font-size:22px; cursor:pointer; display:flex; align-items:center; justify-content:center; transition:transform .12s; }
+  .pd-cta-call:active { transform:scale(.92); }
+  .pd-cta-msg { flex:1; height:52px; border-radius:14px; background:linear-gradient(135deg,#3B82F6,#1D4ED8); color:white; border:none; font-size:15px; font-weight:800; cursor:pointer; transition:transform .12s; box-shadow:0 6px 18px rgba(59,130,246,.35); }
+  .pd-cta-msg:active { transform:scale(.97); }
+
+  /* ── SELL FORM VIEW ── */
+  #sell-pet { background:var(--bg); }
+  .sf-hdr { background:linear-gradient(160deg,#0c1a3a,#15803D); padding:0 20px 22px; border-radius:0 0 32px 32px; }
+  .sf-field { background:var(--card); border-radius:14px; padding:14px 16px; margin:0 16px 12px; box-shadow:0 2px 8px rgba(0,0,0,.06); }
+  .sf-label { font-size:11px; font-weight:800; color:#94A3B8; letter-spacing:.4px; text-transform:uppercase; margin-bottom:8px; }
+  .sf-input { width:100%; border:none; outline:none; font-size:15px; font-weight:600; color:var(--text); background:transparent; font-family:inherit; }
+  .sf-input::placeholder { color:#CBD5E1; font-weight:400; }
+  .sf-select-row { display:flex; gap:8px; flex-wrap:wrap; }
+  .sf-opt { padding:8px 14px; border-radius:20px; background:#F1F5F9; border:2px solid transparent; font-size:12px; font-weight:700; color:var(--sub); cursor:pointer; transition:all .15s; }
+  .sf-opt.sel { background:#DBEAFE; color:#1D4ED8; border-color:#3B82F6; }
+  .sf-photo-zone { margin:0 16px 12px; border:2px dashed #CBD5E1; border-radius:18px; height:120px; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:6px; cursor:pointer; background:var(--card); transition:border-color .15s; }
+  .sf-photo-zone:active { border-color:#3B82F6; }
+  .sf-verify-strip { margin:0 16px 12px; background:linear-gradient(135deg,#0c1a3a,#1E40AF); border-radius:16px; padding:14px 16px; display:flex; align-items:center; gap:12px; }
+  .sf-submit { margin:4px 16px 32px; background:linear-gradient(135deg,#22C55E,#15803D); color:white; border:none; border-radius:18px; width:calc(100% - 32px); padding:16px; font-size:16px; font-weight:800; cursor:pointer; box-shadow:0 8px 24px rgba(34,197,94,.35); transition:transform .12s; }
+  .sf-submit:active { transform:scale(.97); }
+
+  /* PET ID MODAL */
+  .pid-overlay { position:absolute; inset:0; background:rgba(0,0,0,.55); backdrop-filter:blur(6px); z-index:800; display:none; align-items:flex-end; }
+  .pid-overlay.open { display:flex; }
+  .pid-sheet { background:var(--bg); border-radius:28px 28px 0 0; width:100%; max-height:92%; overflow-y:auto; padding-bottom:24px; animation:sheetUp .3s cubic-bezier(.34,1.2,.64,1); }
+  .pid-sheet::-webkit-scrollbar { display:none; }
+  @keyframes sheetUp { from{transform:translateY(100%)} to{transform:translateY(0)} }
+  .pid-drag { width:40px; height:4px; background:#CBD5E1; border-radius:2px; margin:12px auto 0; }
+
+  /* ID CARD */
+  .pid-card { margin:14px 16px 0; border-radius:22px; overflow:hidden; box-shadow:0 8px 32px rgba(0,0,0,.18); }
+  .pid-card-hdr { background:linear-gradient(135deg,#0c1a3a 0%,#1E40AF 100%); padding:18px 18px 14px; display:flex; gap:14px; align-items:flex-start; position:relative; }
+  .pid-card-hdr::after { content:'🐾'; position:absolute; right:16px; top:14px; font-size:40px; opacity:.12; }
+  .pid-pet-photo { width:72px; height:72px; border-radius:16px; background-size:cover; background-position:center; border:2.5px solid rgba(255,255,255,.35); flex-shrink:0; }
+  .pid-info { flex:1; }
+  .pid-name { font-size:22px; font-weight:900; color:white; letter-spacing:-.4px; }
+  .pid-breed-row { font-size:12px; color:rgba(255,255,255,.7); margin:2px 0 8px; }
+  .pid-badges { display:flex; flex-wrap:wrap; gap:5px; }
+  .pid-badge { font-size:9px; font-weight:800; padding:3px 9px; border-radius:8px; }
+  .pid-badge.vet { background:rgba(34,197,94,.25); color:#86EFAC; border:1px solid rgba(34,197,94,.3); }
+  .pid-badge.chip { background:rgba(59,130,246,.25); color:#93C5FD; border:1px solid rgba(59,130,246,.3); }
+  .pid-badge.type { background:rgba(255,255,255,.15); color:white; }
+
+  /* ID NUMBER BAR */
+  .pid-id-bar { background:#0f172a; padding:12px 18px; display:flex; align-items:center; justify-content:space-between; }
+  .pid-id-label { font-size:9px; font-weight:700; color:#475569; letter-spacing:.8px; text-transform:uppercase; }
+  .pid-id-num { font-size:13px; font-weight:800; color:#60A5FA; letter-spacing:1.5px; font-family:monospace; }
+  .pid-id-copy { font-size:10px; color:#475569; cursor:pointer; padding:4px 8px; border-radius:6px; background:#1e293b; }
+
+  /* SECTIONS */
+  .pid-section { margin:14px 16px 0; background:var(--card); border-radius:18px; overflow:hidden; box-shadow:0 2px 10px rgba(0,0,0,.06); }
+  .pid-sec-title { font-size:11px; font-weight:800; color:#94A3B8; letter-spacing:.6px; text-transform:uppercase; padding:12px 16px 6px; }
+  .pid-row { display:flex; align-items:center; gap:12px; padding:10px 16px; border-top:1px solid #F1F5F9; }
+  .pid-row:first-of-type { border-top:none; }
+  .pid-row-ico { font-size:18px; width:32px; text-align:center; flex-shrink:0; }
+  .pid-row-body { flex:1; }
+  .pid-row-label { font-size:11px; color:#94A3B8; font-weight:600; }
+  .pid-row-val { font-size:13px; font-weight:700; color:var(--text); margin-top:1px; }
+  .pid-row-right { font-size:11px; color:#94A3B8; text-align:right; flex-shrink:0; }
+
+  /* VACCINATION TABLE */
+  .pid-vax { margin:14px 16px 0; background:var(--card); border-radius:18px; overflow:hidden; box-shadow:0 2px 10px rgba(0,0,0,.06); }
+  .pid-vax-row { display:flex; align-items:center; gap:10px; padding:10px 14px; border-top:1px solid #F1F5F9; }
+  .pid-vax-row:first-of-type { border-top:none; }
+  .pid-vax-dot { width:8px; height:8px; border-radius:50%; flex-shrink:0; }
+  .pid-vax-name { font-size:12px; font-weight:700; color:var(--text); flex:1; }
+  .pid-vax-date { font-size:10px; color:#94A3B8; }
+  .pid-vax-ok { font-size:10px; font-weight:800; padding:2px 7px; border-radius:6px; }
+  .pid-vax-ok.ok { background:#DCFCE7; color:#15803D; }
+  .pid-vax-ok.due { background:#FEF3C7; color:#92400E; }
+
+  /* QR BLOCK */
+  .pid-qr-block { margin:14px 16px 0; background:var(--card); border-radius:18px; padding:16px; display:flex; align-items:center; gap:16px; box-shadow:0 2px 10px rgba(0,0,0,.06); }
+  .pid-qr-img { width:80px; height:80px; background:#0f172a; border-radius:12px; display:flex; align-items:center; justify-content:center; flex-shrink:0; }
+  .pid-qr-svg { width:64px; height:64px; }
+  .pid-qr-info { flex:1; }
+  .pid-qr-title { font-size:13px; font-weight:800; color:var(--text); margin-bottom:4px; }
+  .pid-qr-sub { font-size:11px; color:var(--sub); line-height:1.5; }
+
+  /* DOC CHECKLIST */
+  .pid-doc-row { display:flex; align-items:center; gap:10px; padding:9px 16px; border-top:1px solid #F1F5F9; }
+  .pid-doc-row:first-of-type { border-top:none; }
+  .pid-doc-ico { font-size:14px; width:24px; text-align:center; flex-shrink:0; }
+  .pid-doc-name { font-size:12px; font-weight:600; color:var(--text); flex:1; }
+  .pid-doc-status { font-size:10px; font-weight:800; padding:2px 8px; border-radius:6px; }
+  .pid-doc-status.ok { background:#DCFCE7; color:#15803D; }
+  .pid-doc-status.rev { background:#FEF3C7; color:#92400E; }
+
+  /* CTA BUTTONS */
+  .pid-cta { display:flex; gap:10px; margin:14px 16px 0; }
+  .pid-cta-btn { flex:1; padding:14px; border-radius:16px; border:none; font-size:13px; font-weight:800; cursor:pointer; transition:transform .12s; }
+  .pid-cta-btn:active { transform:scale(.96); }
+  .pid-cta-btn.primary { background:linear-gradient(135deg,#3B82F6,#1D4ED8); color:white; box-shadow:0 6px 18px rgba(59,130,246,.35); }
+  .pid-cta-btn.ghost { background:#F1F5F9; color:#475569; }
+
+  /* ================================================================
+     SERVICES
+  ================================================================ */
+  #services { background:var(--bg); }
+  .svc-hdr { background:linear-gradient(160deg,#3b0764 0%,#6D28D9 55%,#8B5CF6 100%); padding:0 20px 22px; border-radius:0 0 32px 32px; }
+  .svc-cat-row { display:flex; gap:8px; padding:14px 16px 4px; overflow-x:auto; }
+  .svc-cat-row::-webkit-scrollbar { display:none; }
+  .svc-cat { flex-shrink:0; display:flex; flex-direction:column; align-items:center; gap:5px; cursor:pointer; }
+  .svc-cat-ico { width:56px; height:56px; border-radius:18px; display:flex; align-items:center; justify-content:center; font-size:26px; transition:transform .12s; }
+  .svc-cat:active .svc-cat-ico { transform:scale(.88); }
+  .svc-cat-lbl { font-size:10px; font-weight:700; color:var(--sub); }
+  .svc-card { background:var(--card); border-radius:20px; margin:0 16px 12px; box-shadow:0 3px 14px rgba(0,0,0,.08); overflow:hidden; cursor:pointer; transition:transform .12s; }
+  .svc-card:active { transform:scale(.98); }
+  .svc-photo { height:130px; background-size:cover; background-position:center; position:relative; }
+  .svc-photo-overlay { position:absolute; inset:0; background:linear-gradient(to bottom,transparent 50%,rgba(0,0,0,.5)); }
+  .svc-price-tag { position:absolute; bottom:10px; right:12px; background:rgba(255,255,255,.95); color:var(--text); font-size:12px; font-weight:900; padding:4px 10px; border-radius:10px; }
+  .svc-badge { position:absolute; top:10px; left:10px; font-size:9px; font-weight:900; padding:3px 9px; border-radius:8px; }
+  .svc-body { padding:12px 14px 14px; }
+  .svc-name { font-size:15px; font-weight:800; color:var(--text); }
+  .svc-provider { font-size:11px; color:var(--sub); margin:2px 0 6px; }
+  .svc-row { display:flex; align-items:center; justify-content:space-between; }
+  .svc-rating { font-size:11px; font-weight:700; color:var(--sub); }
+  .svc-avail { font-size:10px; font-weight:800; padding:3px 9px; border-radius:8px; background:#DCFCE7; color:#15803D; }
+  .svc-avail.busy { background:#FEE2E2; color:#B91C1C; }
+  .svc-book { margin:10px 14px 14px; background:linear-gradient(135deg,#8B5CF6,#6D28D9); color:white; border:none; border-radius:14px; width:calc(100% - 28px); padding:13px; font-size:13px; font-weight:800; cursor:pointer; transition:transform .12s; box-shadow:0 6px 16px rgba(109,40,217,.3); }
+  .svc-book:active { transform:scale(.97); }
+  .svc-duration { font-size:10px; color:#94A3B8; margin-top:2px; }
+
+  /* ================================================================
+     VETS
+  ================================================================ */
+  #vets { background:var(--bg); }
+  .vet-hdr { background:linear-gradient(160deg,#052e16 0%,#166534 50%,#16A34A 100%); padding:0 20px 22px; border-radius:0 0 32px 32px; }
+  .vet-card { background:var(--card); border-radius:22px; margin:0 16px 12px; box-shadow:0 3px 16px rgba(0,0,0,.07); overflow:hidden; cursor:pointer; transition:transform .12s; }
+  .vet-card:active { transform:scale(.98); }
+  .vc-photo { height:110px; background-size:cover; background-position:center; position:relative; }
+  .vc-photo::after { content:''; position:absolute; inset:0; background:linear-gradient(to bottom,transparent 40%,rgba(0,0,0,.45)); }
+  .vc-photo-label { position:absolute; bottom:10px; left:14px; z-index:1; display:flex; gap:6px; flex-wrap:wrap; }
+  .vc-top { padding:13px 16px 10px; display:flex; align-items:flex-start; gap:0; }
+  .vc-info { flex:1; }
+  .vc-name { font-size:15px; font-weight:800; color:var(--text); }
+  .vc-addr { font-size:12px; color:var(--sub); margin:3px 0 8px; }
+  .vc-chips { display:flex; gap:5px; flex-wrap:wrap; }
+  .slots { display:flex; gap:7px; padding:0 16px 14px; flex-wrap:wrap; }
+  .slot { padding:8px 14px; border-radius:12px; font-size:12px; font-weight:700; background:#DCFCE7; color:var(--green-d); cursor:pointer; transition:all .15s; }
+  .slot:active { background:var(--green); color:white; transform:scale(.95); }
+  .slot.full { background:#F1F5F9; color:#CBD5E1; cursor:default; }
+  .vc-footer { background:#F8FAFC; padding:10px 16px 13px; display:flex; justify-content:space-between; align-items:center; border-top:1px solid #F1F5F9; }
+  .vc-plan { font-size:12px; color:var(--sub); }
+  .vc-price { font-size:14px; font-weight:900; color:var(--green-d); }
+  .predoc { padding:16px; }
+  .predoc-title { font-size:14px; font-weight:800; color:var(--text); margin-bottom:12px; }
+  .doc-item { display:flex; align-items:center; gap:12px; padding:10px 0; border-bottom:1px solid #F1F5F9; }
+  .doc-item:last-child { border-bottom:none; }
+  .di-ico { font-size:22px; flex-shrink:0; }
+  .di-name { font-size:13px; font-weight:700; color:var(--text); }
+  .di-desc { font-size:11px; color:var(--sub); margin-top:1px; }
+
+  /* ================================================================
+     FAB (Floating Action Button — Scan)
+  ================================================================ */
+  .fab { position:absolute; bottom:44px; left:50%; transform:translateX(-50%); width:58px; height:58px; border-radius:50%; background:linear-gradient(135deg,#3B82F6,#8B5CF6); border:3.5px solid #fff; box-shadow:0 6px 24px rgba(59,130,246,.55); display:flex; align-items:center; justify-content:center; cursor:pointer; z-index:100; transition:transform .12s; }
+  .fab:active { transform:translateX(-50%) scale(.88); }
+  .fab-ico { font-size:24px; line-height:1; }
+
+  /* ================================================================
+     SCAN MENU
+  ================================================================ */
+  #scan { background:var(--bg); }
+  .scan-hdr { background:linear-gradient(160deg,#0a0a1a 0%,#1a1040 50%,#3B1FA8 100%); padding:0 20px 26px; border-radius:0 0 32px 32px; }
+  .scan-opt-row { display:flex; flex-direction:column; gap:13px; padding:20px 16px 8px; }
+  .scan-opt { background:var(--card); border-radius:24px; padding:18px 20px; display:flex; align-items:center; gap:16px; box-shadow:0 4px 20px rgba(0,0,0,.09); cursor:pointer; transition:transform .12s; position:relative; overflow:hidden; }
+  .scan-opt:active { transform:scale(.97); }
+  .scan-opt-ico { width:54px; height:54px; border-radius:16px; display:flex; align-items:center; justify-content:center; font-size:26px; flex-shrink:0; }
+  .scan-opt-ico.blue { background:linear-gradient(135deg,#DBEAFE,#BFDBFE); }
+  .scan-opt-ico.purple { background:linear-gradient(135deg,#EDE9FE,#DDD6FE); }
+  .scan-opt-ico.green { background:linear-gradient(135deg,#DCFCE7,#BBF7D0); }
+  .scan-opt-title { font-size:16px; font-weight:800; color:var(--text); margin-bottom:3px; }
+  .scan-opt-sub { font-size:12px; color:var(--sub); line-height:1.4; }
+  .scan-opt-arrow { position:absolute; right:18px; font-size:20px; color:#CBD5E1; }
+  .scan-badge { position:absolute; top:14px; right:38px; background:linear-gradient(135deg,#3B82F6,#8B5CF6); color:white; font-size:9px; font-weight:900; padding:2px 8px; border-radius:8px; }
+
+  /* ================================================================
+     QR SCANNER
+  ================================================================ */
+  #qr-scanner { background:#000; }
+  .qr-viewfinder { position:relative; height:360px; background:#111; overflow:hidden; flex-shrink:0; }
+  .qr-bg { position:absolute; inset:0; background-image:url('https://images.unsplash.com/photo-1543466835-00a7907e9de1?w=500&q=80&fit=crop'); background-size:cover; background-position:center; opacity:.18; }
+  .qr-frame { position:absolute; top:50%; left:50%; transform:translate(-50%,-56%); width:200px; height:200px; }
+  .qr-corner { position:absolute; width:28px; height:28px; }
+  .qr-corner.tl { top:0; left:0; border-top:3.5px solid #60A5FA; border-left:3.5px solid #60A5FA; border-radius:6px 0 0 0; }
+  .qr-corner.tr { top:0; right:0; border-top:3.5px solid #60A5FA; border-right:3.5px solid #60A5FA; border-radius:0 6px 0 0; }
+  .qr-corner.bl { bottom:0; left:0; border-bottom:3.5px solid #60A5FA; border-left:3.5px solid #60A5FA; border-radius:0 0 0 6px; }
+  .qr-corner.br { bottom:0; right:0; border-bottom:3.5px solid #60A5FA; border-right:3.5px solid #60A5FA; border-radius:0 0 6px 0; }
+  .qr-laser { position:absolute; top:50%; left:50%; transform:translate(-50%,-56%); width:200px; height:2px; background:linear-gradient(90deg,transparent,#60A5FA,#A78BFA,#60A5FA,transparent); box-shadow:0 0 8px rgba(96,165,250,.8); animation:laserScan 2s ease-in-out infinite; }
+  @keyframes laserScan { 0%{margin-top:-100px;opacity:.8} 50%{margin-top:100px;opacity:1} 100%{margin-top:-100px;opacity:.8} }
+  .qr-hint { position:absolute; bottom:20px; left:0; right:0; text-align:center; color:rgba(255,255,255,.55); font-size:12px; font-weight:600; }
+  .qr-hint span { color:#60A5FA; }
+  .qr-modes { display:flex; gap:8px; padding:14px 16px 10px; background:#111; }
+  .qr-mode { flex:1; padding:10px 6px; border-radius:14px; text-align:center; font-size:11px; font-weight:700; cursor:pointer; transition:all .15s; }
+  .qr-mode.act { background:#1D4ED8; color:white; }
+  .qr-mode.off { background:#1a1a2e; color:#475569; }
+  .qr-result { background:#111; padding:0 16px 12px; }
+  .qr-res-card { background:linear-gradient(135deg,#0f172a,#1e1b4b); border:1.5px solid rgba(96,165,250,.3); border-radius:22px; padding:16px; display:flex; gap:14px; align-items:center; cursor:pointer; transition:transform .12s; }
+  .qr-res-card:active { transform:scale(.97); }
+  .qr-res-photo { width:58px; height:58px; border-radius:14px; background-size:cover; background-position:center; flex-shrink:0; border:2px solid rgba(96,165,250,.4); }
+  .qr-res-name { font-size:16px; font-weight:900; color:white; margin-bottom:3px; }
+  .qr-res-breed { font-size:12px; color:rgba(255,255,255,.55); margin-bottom:7px; }
+  .qr-res-chips { display:flex; gap:5px; flex-wrap:wrap; }
+  .qr-res-arrow { color:rgba(255,255,255,.25); font-size:20px; }
+  .qr-back { padding:12px 16px 0; background:#111; }
+
+  /* ================================================================
+     DOG AI
+  ================================================================ */
+  #dog-ai { background:#000; }
+  .ai-viewfinder { position:relative; height:310px; overflow:hidden; flex-shrink:0; }
+  .ai-feed { position:absolute; inset:0; background-image:url('https://images.unsplash.com/photo-1548199973-03cce0bbc87b?w=500&q=85&fit=crop'); background-size:cover; background-position:center; }
+  .ai-overlay { position:absolute; inset:0; background:rgba(0,0,0,.28); }
+  .ai-bbox { position:absolute; top:28%; left:22%; width:54%; height:52%; border:2.5px solid #A78BFA; border-radius:8px; box-shadow:0 0 0 1px rgba(167,139,250,.25),0 0 30px rgba(167,139,250,.3); animation:bboxPulse 2s ease-in-out infinite; }
+  @keyframes bboxPulse { 0%,100%{border-color:#A78BFA;box-shadow:0 0 0 1px rgba(167,139,250,.25),0 0 20px rgba(167,139,250,.2)} 50%{border-color:#C4B5FD;box-shadow:0 0 0 1px rgba(196,181,253,.4),0 0 40px rgba(167,139,250,.5)} }
+  .ai-bbox-label { position:absolute; top:-26px; left:0; background:#7C3AED; color:white; font-size:10px; font-weight:800; padding:3px 10px; border-radius:8px; white-space:nowrap; }
+  .ai-conf { position:absolute; top:-26px; right:0; background:rgba(0,0,0,.7); color:#A78BFA; font-size:10px; font-weight:700; padding:3px 8px; border-radius:8px; }
+  .ai-scan-line { position:absolute; left:22%; width:54%; height:1.5px; background:linear-gradient(90deg,transparent,#A78BFA,transparent); top:28%; animation:aiScan 1.8s ease-in-out infinite; }
+  @keyframes aiScan { 0%{top:28%;opacity:0} 10%{opacity:1} 50%{top:80%;opacity:.8} 90%{opacity:1} 100%{top:28%;opacity:0} }
+  .ai-corner-label { position:absolute; top:12px; left:14px; background:rgba(0,0,0,.65); backdrop-filter:blur(8px); border:1px solid rgba(167,139,250,.4); border-radius:12px; padding:6px 12px; color:white; font-size:11px; font-weight:700; }
+  .ai-panel { background:#0a0a1a; padding:14px 16px 10px; }
+  .ai-steps { display:flex; flex-direction:column; gap:9px; padding:0 16px 10px; background:#0a0a1a; }
+  .ai-step { display:flex; align-items:center; gap:12px; padding:10px 14px; background:rgba(255,255,255,.04); border-radius:14px; border:1px solid rgba(255,255,255,.07); }
+  .ai-step-ico { font-size:18px; flex-shrink:0; }
+  .ai-step-label { font-size:13px; font-weight:700; color:rgba(255,255,255,.85); flex:1; }
+  .ai-step-status { font-size:11px; font-weight:700; }
+  .ai-step-status.done { color:#22C55E; }
+  .ai-step-status.run { color:#60A5FA; }
+  .ai-step-status.pend { color:#475569; }
+  .ai-match { margin:8px 16px 12px; background:linear-gradient(135deg,#1a0a3a,#2d1b69); border:1.5px solid rgba(167,139,250,.5); border-radius:20px; padding:14px 16px; cursor:pointer; transition:transform .12s; }
+  .ai-match:active { transform:scale(.97); }
+  .ai-match-title { font-size:12px; font-weight:900; color:#C4B5FD; margin-bottom:10px; letter-spacing:.3px; }
+  .ai-match-row { display:flex; gap:12px; align-items:center; }
+  .ai-match-photo { width:56px; height:56px; border-radius:14px; background-size:cover; background-position:center; flex-shrink:0; border:2px solid rgba(167,139,250,.4); }
+  .ai-match-name { font-size:15px; font-weight:900; color:white; margin-bottom:3px; }
+  .ai-match-dist { font-size:11px; color:rgba(255,255,255,.5); }
+  .ai-match-btns { display:flex; gap:8px; margin-top:11px; }
+  .ai-match-btn { flex:1; padding:10px; border-radius:13px; border:none; font-size:12px; font-weight:700; cursor:pointer; transition:transform .12s; }
+  .ai-match-btn:active { transform:scale(.95); }
+  .ai-match-btn.pu { background:linear-gradient(135deg,#7C3AED,#5B21B6); color:white; }
+  .ai-match-btn.gh { background:rgba(255,255,255,.08); color:rgba(255,255,255,.6); }
+  .ai-back { padding:10px 16px 0; background:#0a0a1a; }
+
+  /* ================================================================
+     DOCUMENT VERIFY
+  ================================================================ */
+  #doc-verify { background:var(--bg); }
+  .dv-hdr { background:linear-gradient(160deg,#052e16 0%,#14532d 50%,#16A34A 100%); padding:0 20px 26px; border-radius:0 0 32px 32px; }
+  .dv-upload-box { margin:16px 16px 0; background:var(--card); border-radius:22px; border:2px dashed #BFDBFE; padding:24px 20px; display:flex; flex-direction:column; align-items:center; gap:10px; cursor:pointer; transition:all .15s; }
+  .dv-upload-box:active { border-color:var(--blue); background:#F0F9FF; }
+  .dv-upload-ico { font-size:44px; }
+  .dv-upload-title { font-size:15px; font-weight:800; color:var(--text); }
+  .dv-upload-sub { font-size:12px; color:var(--sub); text-align:center; line-height:1.4; }
+  .dv-or { text-align:center; color:#CBD5E1; font-size:12px; font-weight:600; padding:10px 0 4px; }
+  .dv-quick { display:flex; gap:8px; padding:6px 16px 0; }
+  .dv-q { flex:1; background:var(--card); border-radius:16px; padding:12px 8px; display:flex; flex-direction:column; align-items:center; gap:5px; box-shadow:0 2px 12px rgba(0,0,0,.06); cursor:pointer; transition:transform .12s; }
+  .dv-q:active { transform:scale(.92); }
+  .dv-q-ico { font-size:22px; }
+  .dv-q-lbl { font-size:10px; font-weight:700; color:var(--sub); text-align:center; line-height:1.3; }
+  .dv-result { margin:14px 16px 0; background:var(--card); border-radius:22px; overflow:hidden; box-shadow:0 4px 20px rgba(0,0,0,.08); }
+  .dv-result-hdr { background:linear-gradient(135deg,#DCFCE7,#BBF7D0); padding:14px 16px; display:flex; align-items:center; gap:10px; }
+  .dv-result-hdr.warn { background:linear-gradient(135deg,#FEF3C7,#FDE68A); }
+  .dv-result-hdr.fail { background:linear-gradient(135deg,#FEE2E2,#FECACA); }
+  .dv-result-icon { font-size:28px; flex-shrink:0; }
+  .dv-result-title { font-size:15px; font-weight:900; color:var(--text); }
+  .dv-result-sub { font-size:11px; color:var(--sub); margin-top:2px; }
+  .dv-checks { padding:10px 16px 14px; }
+  .dv-check { display:flex; align-items:center; gap:10px; padding:8px 0; border-bottom:1px solid #F1F5F9; }
+  .dv-check:last-child { border-bottom:none; }
+  .dv-check-ico { font-size:16px; flex-shrink:0; }
+  .dv-check-label { font-size:13px; font-weight:700; color:var(--text); flex:1; }
+  .dv-check-val { font-size:11px; font-weight:700; }
+  .dv-check-val.ok { color:var(--green-d); }
+  .dv-check-val.warn { color:#D97706; }
+  .dv-check-val.fail { color:var(--red-d); }
+  .dv-doc-types { display:flex; gap:8px; padding:14px 16px 4px; overflow-x:auto; }
+  .dv-doc-types::-webkit-scrollbar { display:none; }
+  .dv-dtype { flex-shrink:0; padding:8px 14px; border-radius:20px; font-size:11px; font-weight:700; cursor:pointer; border:1.5px solid #E2E8F0; background:var(--card); color:var(--sub); transition:all .15s; }
+  .dv-dtype.act { background:var(--green); color:white; border-color:var(--green); }
+  .dv-back { padding:0 16px; }
+</style>
+</head>
+<body>
+<div id="app">
+  <div class="toast" id="toast"></div>
+
+  <!-- ================================================================ SPLASH ================================================================ -->
+  <div class="view active" id="splash">
+    <div class="splash-hero"></div>
+    <div class="splash-overlay"></div>
+    <div class="splash-trust"><div class="st-dot"></div><div class="st-txt">Trusted by 10,000+ pet owners</div></div>
+    <div class="photo-strip">
+      <div class="ps-photo photo-cover" style="background-image:url('https://images.unsplash.com/photo-1552053831-71594a27632d?w=200&q=80&fit=crop');"></div>
+      <div class="ps-photo photo-cover" style="background-image:url('https://images.unsplash.com/photo-1561037404-61cd46aa615b?w=200&q=80&fit=crop&crop=faces');"></div>
+      <div class="ps-photo photo-cover" style="background-image:url('https://images.unsplash.com/photo-1574158622682-e40e69881006?w=200&q=80&fit=crop&crop=faces');"></div>
+    </div>
+    <div class="splash-content">
+      <div class="splash-logo-row">
+        <div class="splash-logo-icon">🐾</div>
+        <div class="splash-logo-text">PawHub</div>
+      </div>
+      <div class="splash-headline">Every pet<br>deserves a<br><span>safe home.</span></div>
+      <div class="splash-desc">Find, protect, and care for your pet — all in one place built for Romania.</div>
+      <button class="splash-cta" onclick="goTo('home')">Get Started — It's Free</button>
+      <div class="splash-link">Already have an account? <span onclick="goTo('home')">Sign in</span></div>
+    </div>
+  </div>
+
+  <!-- ================================================================ HOME ================================================================ -->
+  <div class="view" id="home">
+    <div class="home-hdr">
+      <div class="sbar w"><span>9:41</span><div class="sicons"><span>●●●</span><span>▲</span><span>■</span></div></div>
+      <div class="home-greet">Good morning, Gurban 👋</div>
+      <div class="home-name">My Dashboard</div>
+      <div class="home-alert" onclick="goTo('lostfound')">
+        <div class="ha-dot"></div>
+        <div class="ha-img photo-cover" style="background-image:url('https://images.unsplash.com/photo-1587300003388-59208cc962cb?w=120&q=80&fit=crop');"></div>
+        <div class="ha-txt">
+          <div class="ha-title">LOST DOG · 0.4 km away — Rocky, Labrador</div>
+          <div class="ha-sub">Sector 3, Bucharest · 2 hours ago · 12 sightings</div>
+        </div>
+        <span style="color:rgba(255,255,255,.3);font-size:18px;">›</span>
+      </div>
+    </div>
+    <div class="scroll">
+      <div class="qa-row">
+        <div class="qa" onclick="goTo('passport')"><div class="qi">📱</div><div class="ql">Passport</div></div>
+        <div class="qa" onclick="goTo('lostfound')"><div class="qi">🔴</div><div class="ql">Lost & Found</div></div>
+        <div class="qa" onclick="goTo('listings')"><div class="qi">🛒</div><div class="ql">Shop</div></div>
+        <div class="qa" onclick="goTo('services')"><div class="qi">🐾</div><div class="ql">Services</div></div>
+        <div class="qa" onclick="goTo('vets')"><div class="qi">🏥</div><div class="ql">Vets</div></div>
+      </div>
+
+      <div class="sec">My Pets</div>
+      <div class="pets-row">
+        <div class="pet-pill" onclick="goTo('passport')">
+          <div class="pet-avatar-img photo-cover" style="background-image:url('https://images.unsplash.com/photo-1543466835-00a7907e9de1?w=120&q=80&fit=crop&crop=faces');"></div>
+          <div><div class="pn">Max</div><div class="ps">Passport active ✓</div></div>
+        </div>
+        <div class="pet-pill" onclick="showToast('🐱 Luna · British Shorthair · Passport active')">
+          <div class="pet-avatar-img photo-cover" style="background-image:url('https://images.unsplash.com/photo-1592194996308-7b43878e84a6?w=120&q=80&fit=crop&crop=faces');"></div>
+          <div><div class="pn">Luna</div><div class="ps">Passport active ✓</div></div>
+        </div>
+        <div class="pet-pill add" onclick="showToast('➕ Register a new pet')">
+          <div class="pe">➕</div>
+          <div><div class="pn" style="color:#64748B;">Add pet</div><div class="ps" style="color:#94A3B8;">register new</div></div>
+        </div>
+      </div>
+
+      <div class="sec">⚠️ Nearby Alert</div>
+      <div class="alert-card" onclick="goTo('lostfound')">
+        <div class="ac-photo photo-cover" style="background-image:url('https://images.unsplash.com/photo-1587300003388-59208cc962cb?w=200&q=80&fit=crop');"></div>
+        <div class="ac-body">
+          <div class="ac-title">LOST DOG — Sector 3, Bucharest</div>
+          <div class="ac-sub">Rocky · Labrador mix · Orange collar</div>
+          <div class="ac-meta">📍 0.4 km away · 2 hrs ago · 12 sightings →</div>
+        </div>
+      </div>
+
+      <div class="sec">Pre-Registration Checklist</div>
+      <div class="card">
+        <div style="padding:12px 16px 6px;background:#EFF6FF;border-bottom:1px solid #DBEAFE;display:flex;gap:8px;align-items:flex-start;">
+          <span style="font-size:16px;flex-shrink:0;">ℹ️</span>
+          <span style="font-size:11px;color:#1D4ED8;line-height:1.5;font-weight:600;">PawHub helps you <strong>prepare your documents</strong>. The actual registration is done in person at a partner vet clinic or ANSVSA office — we guide you there.</span>
+        </div>
+        <div class="clist-item"><div class="ci-ico">🔖</div><div style="flex:1;"><div class="ci-name">Microchip (ISO 11784/85)</div><div class="ci-desc">Mandatory · ID confirmed by vet · 642093100087421</div></div><span class="chip g">✓ Done</span></div>
+        <div class="clist-item"><div class="ci-ico">💉</div><div style="flex:1;"><div class="ci-name">Rabies Vaccination Certificate</div><div class="ci-desc">Valid until Oct 2026 · Issued by VetPro Clinic</div></div><span class="chip g">✓ Done</span></div>
+        <div class="clist-item"><div class="ci-ico">📋</div><div style="flex:1;"><div class="ci-name">ANSVSA Registration Certificate</div><div class="ci-desc">Must be obtained in person · Deadline: May 31</div></div><span class="chip o">⏳ Needed</span></div>
+        <div class="clist-item"><div class="ci-ico">📸</div><div style="flex:1;"><div class="ci-name">Owner ID + Pet Photos (2 angles)</div><div class="ci-desc">Required for the ANSVSA form</div></div><span class="chip o">⏳ Needed</span></div>
+        <div class="clist-item"><div class="ci-ico">🌍</div><div style="flex:1;"><div class="ci-name">EU Animal Passport</div><div class="ci-desc">Only needed for EU travel · Optional for now</div></div><span class="chip b">Optional</span></div>
+        <div style="padding:4px 16px 16px;"><button class="btn blue" style="font-size:14px;padding:13px;" onclick="showToast('📍 Nearest ANSVSA partner clinic: VetPro, Bd. Unirii 45 — open today 09:00–18:00')">Show Me Where to Go →</button></div>
+      </div>
+      <div style="height:20px;"></div>
+    </div>
+    <div class="bnav" style="position:relative;">
+      <div class="ni act" onclick="switchTab('home',this)"><div class="ico">🏠</div><div class="lbl">Home</div></div>
+      <div class="ni" onclick="switchTab('listings',this)"><div class="ico">🛒</div><div class="lbl">Shop</div></div>
+      <div class="fab" onclick="switchTab('scan',null)"><div class="fab-ico">⬡</div></div>
+      <div class="ni" onclick="switchTab('services',this)"><div class="ico">🐾</div><div class="lbl">Services</div></div>
+      <div class="ni" onclick="switchTab('vets',this)"><div class="ico">🏥</div><div class="lbl">Vets</div></div>
+    </div>
+  </div>
+
+  <!-- ================================================================ PASSPORT ================================================================ -->
+  <div class="view" id="passport">
+    <div class="hdr" style="background:linear-gradient(160deg,#1e1b4b 0%,#3730A3 50%,#4F46E5 100%);">
+      <div class="sbar w"><span>9:41</span><div class="sicons"><span>●●●</span><span>▲</span><span>■</span></div></div>
+      <div class="hdr-title">📱 Digital Passport</div>
+      <div class="hdr-sub">Max · Labrador Retriever · Verified identity</div>
+    </div>
+    <div class="scroll">
+      <div class="passport-card">
+        <div class="pc-top">
+          <div class="pc-dogphoto photo-cover" style="background-image:url('https://images.unsplash.com/photo-1543466835-00a7907e9de1?w=200&q=85&fit=crop&crop=faces');"></div>
+          <div style="flex:1;">
+            <div class="pc-name">Max</div>
+            <div class="pc-breed">Labrador Retriever · 3 yrs · Male</div>
+            <div class="pc-chips">
+              <span class="chip wh">✓ Vet Confirmed</span>
+              <span class="chip wh">Microchipped</span>
+              <span class="chip wh">EU Ready</span>
+            </div>
+          </div>
+          <div class="pc-qr">
+            <svg viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg">
+              <rect x="5" y="5" width="28" height="28" rx="3" fill="none" stroke="#111" stroke-width="4"/>
+              <rect x="11" y="11" width="16" height="16" rx="1" fill="#111"/>
+              <rect x="67" y="5" width="28" height="28" rx="3" fill="none" stroke="#111" stroke-width="4"/>
+              <rect x="73" y="11" width="16" height="16" rx="1" fill="#111"/>
+              <rect x="5" y="67" width="28" height="28" rx="3" fill="none" stroke="#111" stroke-width="4"/>
+              <rect x="11" y="73" width="16" height="16" rx="1" fill="#111"/>
+              <rect x="40" y="5" width="5" height="5" fill="#111"/><rect x="48" y="5" width="5" height="5" fill="#111"/><rect x="56" y="5" width="5" height="5" fill="#111"/>
+              <rect x="40" y="13" width="5" height="5" fill="#111"/><rect x="56" y="13" width="5" height="5" fill="#111"/><rect x="48" y="21" width="5" height="5" fill="#111"/>
+              <rect x="40" y="29" width="5" height="5" fill="#111"/><rect x="48" y="29" width="5" height="5" fill="#111"/><rect x="56" y="29" width="5" height="5" fill="#111"/>
+              <rect x="42" y="40" width="5" height="5" fill="#111"/><rect x="50" y="40" width="5" height="5" fill="#111"/><rect x="63" y="40" width="5" height="5" fill="#111"/><rect x="72" y="40" width="5" height="5" fill="#111"/><rect x="83" y="40" width="5" height="5" fill="#111"/>
+              <rect x="63" y="48" width="5" height="5" fill="#111"/><rect x="83" y="48" width="5" height="5" fill="#111"/><rect x="72" y="56" width="5" height="5" fill="#111"/>
+              <rect x="63" y="62" width="5" height="5" fill="#111"/><rect x="83" y="62" width="5" height="5" fill="#111"/>
+              <rect x="72" y="70" width="5" height="5" fill="#111"/><rect x="63" y="78" width="5" height="5" fill="#111"/><rect x="83" y="78" width="5" height="5" fill="#111"/>
+              <rect x="5" y="40" width="5" height="5" fill="#111"/><rect x="14" y="40" width="5" height="5" fill="#111"/><rect x="28" y="40" width="5" height="5" fill="#111"/>
+              <rect x="5" y="48" width="5" height="5" fill="#111"/><rect x="22" y="48" width="5" height="5" fill="#111"/><rect x="36" y="48" width="5" height="5" fill="#111"/>
+              <rect x="42" y="56" width="5" height="5" fill="#111"/><rect x="56" y="56" width="5" height="5" fill="#111"/><rect x="5" y="56" width="5" height="5" fill="#111"/><rect x="28" y="56" width="5" height="5" fill="#111"/>
+              <rect x="42" y="62" width="5" height="5" fill="#111"/><rect x="56" y="70" width="5" height="5" fill="#111"/><rect x="42" y="78" width="5" height="5" fill="#111"/><rect x="50" y="86" width="5" height="5" fill="#111"/>
+            </svg>
+          </div>
+        </div>
+        <div class="pc-rows">
+          <div class="pc-row"><span class="pc-rl">Microchip ID</span><span class="pc-rv">642093100087421</span></div>
+          <div class="pc-row"><span class="pc-rl">Owner</span><span class="pc-rv">Gurban Choganov</span></div>
+          <div class="pc-row"><span class="pc-rl">Rabies Vaccine</span><span class="pc-rv ok">✓ Valid until Oct 2026</span></div>
+          <div class="pc-row"><span class="pc-rl">Antiparasitic</span><span class="pc-rv warn">⚠️ Renew by May 31</span></div>
+          <div class="pc-row"><span class="pc-rl">Weight</span><span class="pc-rv">32 kg</span></div>
+          <div class="pc-row"><span class="pc-rl">Registration</span><span class="pc-rv ok">✓ Active</span></div>
+        </div>
+      </div>
+      <div class="sec">Medical Timeline</div>
+      <div class="card">
+        <div class="tl">
+          <div class="tl-item"><div class="tl-dot g"></div><div><div class="tl-ev">Rabies vaccination — VetPro Clinic</div><div class="tl-dt">Oct 12, 2025 · Dr. Andrei Ionescu</div></div></div>
+          <div class="tl-item"><div class="tl-dot b"></div><div><div class="tl-ev">Routine checkup + antiparasitic</div><div class="tl-dt">Aug 3, 2025 · Animal Care Center</div></div></div>
+          <div class="tl-item"><div class="tl-dot o"></div><div><div class="tl-ev">Microchip ANSVSA registration</div><div class="tl-dt">Jan 15, 2023 · PetMed Clinic</div></div></div>
+          <div class="tl-item"><div class="tl-dot g"></div><div><div class="tl-ev">Initial puppy vaccines (8 weeks)</div><div class="tl-dt">Nov 2, 2022 · Certified Breeder</div></div></div>
+        </div>
+      </div>
+      <div style="padding:0 16px 8px;"><button class="btn blue" onclick="showToast('📤 Passport shared as secure PDF!')">Share Passport</button></div>
+      <div style="padding:8px 16px 24px;"><button class="btn ghost" onclick="showToast('📥 Full medical history downloaded!')">Download Medical Records</button></div>
+    </div>
+    <div class="bnav" style="position:relative;">
+      <div class="ni" onclick="switchTab('home',this)"><div class="ico">🏠</div><div class="lbl">Home</div></div>
+      <div class="ni" onclick="switchTab('listings',this)"><div class="ico">🛒</div><div class="lbl">Shop</div></div>
+      <div class="fab" onclick="switchTab('scan',null)"><div class="fab-ico">⬡</div></div>
+      <div class="ni" onclick="switchTab('services',this)"><div class="ico">🐾</div><div class="lbl">Services</div></div>
+      <div class="ni" onclick="switchTab('vets',this)"><div class="ico">🏥</div><div class="lbl">Vets</div></div>
+    </div>
+  </div>
+
+  <!-- ================================================================ LOST & FOUND ================================================================ -->
+  <div class="view" id="lostfound">
+    <div class="lf-hdr hdr">
+      <div class="sbar w"><span>9:41</span><div class="sicons"><span>●●●</span><span>▲</span><span>■</span></div></div>
+      <div class="hdr-title">Lost & Found 🔴</div>
+      <div class="hdr-sub">Real-time GPS community alerts · Bucharest</div>
+    </div>
+    <div class="scroll">
+      <div style="padding:12px 16px 6px;">
+        <button class="btn red" onclick="showToast('🚨 Alert sent! 847 users within 5km notified instantly!')">🚨 Report a Lost Pet</button>
+      </div>
+      <div class="lf-tabs">
+        <div class="lf-tab act" id="t-lost" onclick="lfTab('lost')">Lost (7)</div>
+        <div class="lf-tab" id="t-found" onclick="lfTab('found')">Found (5)</div>
+        <div class="lf-tab" id="t-shelters" onclick="lfTab('shelters')">Shelters (6)</div>
+      </div>
+
+      <div id="lf-lost">
+        <div class="sec">Reported near you</div>
+        <div class="lost-card">
+          <div class="lc-photo photo-cover" style="background-image:url('https://images.unsplash.com/photo-1587300003388-59208cc962cb?w=600&q=80&fit=crop');"><div class="lc-urgent">URGENT</div></div>
+          <div class="lc-body">
+            <div class="lc-name">Rocky · Labrador mix</div>
+            <div class="lc-desc">Beige coat · orange collar · male · ~30 kg · 3 years</div>
+            <div class="lc-loc">📍 Last seen: IOR Park, Sector 3</div>
+            <div class="lc-time">⏰ Missing 2 hours ago · 12 community sightings</div>
+            <div class="lc-btns">
+              <button class="lc-btn g" onclick="showToast('✅ Sighting reported! Owner notified. Thank you!')">👀 I saw this dog</button>
+              <button class="lc-btn s" onclick="showToast('📞 Connecting you to the owner...')">Contact</button>
+            </div>
+          </div>
+        </div>
+        <div class="lost-card">
+          <div class="lc-photo photo-cover" style="background-image:url('https://images.unsplash.com/photo-1583512603806-077998240c7a?w=600&q=80&fit=crop');"><div class="lc-urgent">URGENT</div></div>
+          <div class="lc-body">
+            <div class="lc-name">Bella · White Poodle</div>
+            <div class="lc-desc">White, recently groomed · pink collar · female · 2 years</div>
+            <div class="lc-loc">📍 Last seen: Herăstrău Park, Sector 1</div>
+            <div class="lc-time">⏰ Missing 5 hours ago · 3 sightings</div>
+            <div class="lc-btns">
+              <button class="lc-btn g" onclick="showToast('✅ Sighting reported! Owner notified!')">👀 I saw this dog</button>
+              <button class="lc-btn s" onclick="showToast('📞 Connecting you to the owner...')">Contact</button>
+            </div>
+          </div>
+        </div>
+        <div class="lost-card">
+          <div class="lc-photo photo-cover" style="background-image:url('https://images.unsplash.com/photo-1574158622682-e40e69881006?w=600&q=80&fit=crop');"><div class="lc-reunited">REUNITED ✓</div></div>
+          <div class="lc-body">
+            <div class="lc-name">Mochi · Tabby cat — Reunited!</div>
+            <div class="lc-desc">Beige tabby · blue collar · female · 1 year</div>
+            <div class="lc-loc">📍 Found: Str. Mihai Eminescu 12, Sector 2</div>
+            <div class="lc-time">✅ Reunited with owner · yesterday</div>
+          </div>
+        </div>
+      </div>
+
+      <div id="lf-found" style="display:none;">
+        <div class="sec">Found by community</div>
+        <div class="lost-card">
+          <div class="lc-photo photo-cover" style="background-image:url('https://images.unsplash.com/photo-1548199973-03cce0bbc87b?w=600&q=80&fit=crop');"></div>
+          <div class="lc-body">
+            <div class="lc-name">Medium dog · Black and brown</div>
+            <div class="lc-desc">No collar · German Shepherd mix · adult</div>
+            <div class="lc-loc">📍 Found: Bulevardul Unirii, Sector 4</div>
+            <div class="lc-time">⏰ Reported 3 hours ago by @Maria_P</div>
+            <div style="margin-top:11px;"><button class="btn blue" style="font-size:13px;padding:11px;" onclick="showToast('📱 Scan microchip or QR tag to identify this pet instantly!')">Scan Microchip / QR Tag</button></div>
+          </div>
+        </div>
+        <div class="lost-card">
+          <div class="lc-photo photo-cover" style="background-image:url('https://images.unsplash.com/photo-1543466835-00a7907e9de1?w=600&q=80&fit=crop');"></div>
+          <div class="lc-body">
+            <div class="lc-name">Large dog · Golden, friendly</div>
+            <div class="lc-desc">Red collar, no tag · well-fed · very friendly</div>
+            <div class="lc-loc">📍 Found: Parcul Tineretului, Sector 4</div>
+            <div class="lc-time">⏰ Reported 1 hour ago by @Ion_D</div>
+            <div style="margin-top:11px;"><button class="btn blue" style="font-size:13px;padding:11px;" onclick="showToast('📱 Scan microchip or QR tag to identify this pet!')">Scan Microchip / QR Tag</button></div>
+          </div>
+        </div>
+      </div>
+
+      <div id="lf-shelters" style="display:none;">
+        <div class="sec">Partner Shelters</div>
+        <div class="shelter-card" onclick="showToast('📞 Contacting Municipal Shelter Băneasa...')">
+          <div class="sh-photo photo-cover" style="background-image:url('https://images.unsplash.com/photo-1601979031925-424e53b6caaa?w=600&q=75&fit=crop');"></div>
+          <div class="sh-body"><div class="sh-info"><div class="sh-name">Municipal Shelter Băneasa</div><div class="sh-meta">📍 Sector 1, Bucharest · PawHub Partner ✓</div><div class="cap-bar"><div class="cap-fill" style="width:78%;background:#EF4444;"></div></div></div><span class="chip r" style="flex-shrink:0;">78% full</span></div>
+        </div>
+        <div class="shelter-card" onclick="showToast('📞 Contacting ARCA Association...')">
+          <div class="sh-photo photo-cover" style="background-image:url('https://images.unsplash.com/photo-1587300003388-59208cc962cb?w=600&q=75&fit=crop&crop=right');"></div>
+          <div class="sh-body"><div class="sh-info"><div class="sh-name">ARCA Association – Bucharest</div><div class="sh-meta">📍 Sector 2, Bucharest · PawHub Partner ✓</div><div class="cap-bar"><div class="cap-fill" style="width:45%;background:#F59E0B;"></div></div></div><span class="chip g" style="flex-shrink:0;">Spaces free</span></div>
+        </div>
+        <div class="shelter-card" onclick="showToast('📞 Contacting Happy Paws Foundation...')">
+          <div class="sh-photo photo-cover" style="background-image:url('https://images.unsplash.com/photo-1552053831-71594a27632d?w=600&q=75&fit=crop');"></div>
+          <div class="sh-body"><div class="sh-info"><div class="sh-name">Happy Paws Foundation</div><div class="sh-meta">📍 Sector 6, Bucharest · Partner ✓</div><div class="cap-bar"><div class="cap-fill" style="width:55%;background:#F59E0B;"></div></div></div><span class="chip o" style="flex-shrink:0;">55 dogs</span></div>
+        </div>
+      </div>
+      <div style="height:20px;"></div>
+    </div>
+    <div class="bnav" style="position:relative;">
+      <div class="ni" onclick="switchTab('home',this)"><div class="ico">🏠</div><div class="lbl">Home</div></div>
+      <div class="ni" onclick="switchTab('listings',this)"><div class="ico">🛒</div><div class="lbl">Shop</div></div>
+      <div class="fab" onclick="switchTab('scan',null)"><div class="fab-ico">⬡</div></div>
+      <div class="ni" onclick="switchTab('services',this)"><div class="ico">🐾</div><div class="lbl">Services</div></div>
+      <div class="ni" onclick="switchTab('vets',this)"><div class="ico">🏥</div><div class="lbl">Vets</div></div>
+    </div>
+  </div>
+
+  <!-- ================================================================ LISTINGS ================================================================ -->
+  <div class="view" id="listings">
+    <div class="lst-hdr hdr">
+      <div class="sbar w"><span>9:41</span><div class="sicons"><span>●●●</span><span>▲</span><span>■</span></div></div>
+      <div class="hdr-title">PawHub Shop ✅</div>
+      <div class="hdr-sub">Every listing reviewed by our team before it goes live</div>
+      <div class="info-strip"><div class="ii">🛡️</div><div class="it"><strong>74% of OLX pet listings are fraudulent.</strong> PawHub reviews every seller's documents before any listing goes live. Tap any pet to see their full Digital ID.</div></div>
+    </div>
+    <div class="scroll">
+      <div class="filter-row">
+        <div class="fchip act" onclick="fchip(this)">All</div>
+        <div class="fchip" onclick="fchip(this)">🐕 Dogs</div>
+        <div class="fchip" onclick="fchip(this)">🐈 Cats</div>
+        <div class="fchip" onclick="fchip(this)">♻️ Adopt</div>
+        <div class="fchip" onclick="fchip(this)">🏠 Shelter</div>
+      </div>
+      <button class="sell-btn" onclick="goTo('sell-pet')">➕ List Your Pet — Free</button>
+      <div class="listing-grid">
+        <div class="lst-card" onclick="openListing('bruno')">
+          <div class="lst-photo photo-cover" style="background-image:url('https://images.unsplash.com/photo-1552053831-71594a27632d?w=400&q=80&fit=crop');"><div class="lst-fav" onclick="event.stopPropagation();showToast('❤️ Saved to favourites')">♡</div><div class="lst-v">✓ PawHub</div><div class="lst-t br">Breeder</div></div>
+          <div class="lst-body"><div class="lst-name">Bruno</div><div class="lst-breed">Golden · 3 mo</div><div class="lst-price">1,200 RON</div><div class="lst-bottom"><div class="lst-loc">📍 Sector 1</div><div class="lst-chip-mini">🔬 Chipped</div></div></div>
+        </div>
+        <div class="lst-card" onclick="openListing('mimi')">
+          <div class="lst-photo photo-cover" style="background-image:url('https://images.unsplash.com/photo-1574158622682-e40e69881006?w=400&q=80&fit=crop&crop=faces');"><div class="lst-fav" onclick="event.stopPropagation();showToast('❤️ Saved to favourites')">♡</div><div class="lst-v">✓ PawHub</div><div class="lst-t ad">Adoption</div></div>
+          <div class="lst-body"><div class="lst-name">Mimi</div><div class="lst-breed">British S. · 6 mo</div><div class="lst-price free">Free</div><div class="lst-bottom"><div class="lst-loc">📍 Sector 1</div><div class="lst-chip-mini">🔬 Chipped</div></div></div>
+        </div>
+        <div class="lst-card" onclick="openListing('rex')">
+          <div class="lst-photo photo-cover" style="background-image:url('https://images.unsplash.com/photo-1583512603806-077998240c7a?w=400&q=80&fit=crop');"><div class="lst-fav" onclick="event.stopPropagation();showToast('❤️ Saved to favourites')">♡</div><div class="lst-v">✓ PawHub</div><div class="lst-t sh">Shelter</div></div>
+          <div class="lst-body"><div class="lst-name">Rex</div><div class="lst-breed">Poodle · 1 yr</div><div class="lst-price">800 RON</div><div class="lst-bottom"><div class="lst-loc">📍 Sector 3</div><div class="lst-chip-mini">🔬 Chipped</div></div></div>
+        </div>
+        <div class="lst-card" onclick="openListing('nala')">
+          <div class="lst-photo photo-cover" style="background-image:url('https://images.unsplash.com/photo-1513360371669-4adf3dd7dff8?w=400&q=80&fit=crop&crop=faces');"><div class="lst-fav" onclick="event.stopPropagation();showToast('❤️ Saved to favourites')">♡</div><div class="lst-v">✓ PawHub</div><div class="lst-t br">Breeder</div></div>
+          <div class="lst-body"><div class="lst-name">Nala</div><div class="lst-breed">Ragdoll · 4 mo</div><div class="lst-price">2,500 RON</div><div class="lst-bottom"><div class="lst-loc">📍 Sector 2</div><div class="lst-chip-mini">🔬 Chipped</div></div></div>
+        </div>
+        <div class="lst-card" onclick="openListing('simba')">
+          <div class="lst-photo photo-cover" style="background-image:url('https://images.unsplash.com/photo-1589941013453-ec89f33b5e95?w=400&q=80&fit=crop');"><div class="lst-fav" onclick="event.stopPropagation();showToast('❤️ Saved to favourites')">♡</div><div class="lst-v">✓ PawHub</div><div class="lst-t ad">Adoption</div></div>
+          <div class="lst-body"><div class="lst-name">Simba</div><div class="lst-breed">Shepherd · 2 yr</div><div class="lst-price free">Free</div><div class="lst-bottom"><div class="lst-loc">📍 Sector 6</div><div class="lst-chip-mini">🔬 Chipped</div></div></div>
+        </div>
+        <div class="lst-card" onclick="openListing('thor')">
+          <div class="lst-photo photo-cover" style="background-image:url('https://images.unsplash.com/photo-1546527868-ccb7ee7dfa6a?w=400&q=80&fit=crop&crop=faces');"><div class="lst-fav" onclick="event.stopPropagation();showToast('❤️ Saved to favourites')">♡</div><div class="lst-v">✓ PawHub</div><div class="lst-t pg">Pedigree</div></div>
+          <div class="lst-body"><div class="lst-name">Thor</div><div class="lst-breed">Husky · 4 mo</div><div class="lst-price">3,500 RON</div><div class="lst-bottom"><div class="lst-loc">📍 Sector 2</div><div class="lst-chip-mini">🔬 Chipped</div></div></div>
+        </div>
+      </div>
+    </div>
+    <div class="bnav" style="position:relative;">
+      <div class="ni" onclick="switchTab('home',this)"><div class="ico">🏠</div><div class="lbl">Home</div></div>
+      <div class="ni act" onclick="switchTab('listings',this)"><div class="ico">🛒</div><div class="lbl">Shop</div></div>
+      <div class="fab" onclick="switchTab('scan',null)"><div class="fab-ico">⬡</div></div>
+      <div class="ni" onclick="switchTab('services',this)"><div class="ico">🐾</div><div class="lbl">Services</div></div>
+      <div class="ni" onclick="switchTab('vets',this)"><div class="ico">🏥</div><div class="lbl">Vets</div></div>
+    </div>
+
+    <!-- PET DIGITAL ID MODAL -->
+    <div class="pid-overlay" id="pid-overlay" onclick="if(event.target===this)closePetId()">
+      <div class="pid-sheet" id="pid-sheet">
+        <div class="pid-drag"></div>
+
+        <!-- ID CARD -->
+        <div class="pid-card">
+          <div class="pid-card-hdr">
+            <div class="pid-pet-photo photo-cover" id="pid-photo"></div>
+            <div class="pid-info">
+              <div class="pid-name" id="pid-name"></div>
+              <div class="pid-breed-row" id="pid-breed"></div>
+              <div class="pid-badges">
+                <div class="pid-badge vet">✓ Vet Confirmed</div>
+                <div class="pid-badge chip" id="pid-type-badge"></div>
+                <div class="pid-badge type" id="pid-listing-type"></div>
+              </div>
+            </div>
+          </div>
+          <div class="pid-id-bar">
+            <div>
+              <div class="pid-id-label">Microchip ID (ISO 11784)</div>
+              <div class="pid-id-num" id="pid-chip"></div>
+            </div>
+            <div class="pid-id-copy" onclick="showToast('📋 Microchip ID copied!')">Copy</div>
+          </div>
+          <div class="pid-id-bar" style="border-top:1px solid #1e293b;">
+            <div>
+              <div class="pid-id-label">PawHub Passport No.</div>
+              <div class="pid-id-num" id="pid-passport"></div>
+            </div>
+            <div class="pid-id-copy" onclick="showToast('📋 Passport No. copied!')">Copy</div>
+          </div>
+        </div>
+
+        <!-- PET INFO -->
+        <div class="pid-section">
+          <div class="pid-sec-title">Pet Details</div>
+          <div class="pid-row"><div class="pid-row-ico">🎂</div><div class="pid-row-body"><div class="pid-row-label">Date of Birth</div><div class="pid-row-val" id="pid-dob"></div></div></div>
+          <div class="pid-row"><div class="pid-row-ico">🎨</div><div class="pid-row-body"><div class="pid-row-label">Colour / Markings</div><div class="pid-row-val" id="pid-colour"></div></div></div>
+          <div class="pid-row"><div class="pid-row-ico">⚥</div><div class="pid-row-body"><div class="pid-row-label">Sex</div><div class="pid-row-val" id="pid-sex"></div></div></div>
+          <div class="pid-row"><div class="pid-row-ico">🏥</div><div class="pid-row-body"><div class="pid-row-label">Confirmed by</div><div class="pid-row-val" id="pid-vet"></div></div><div class="pid-row-right">Partner Vet</div></div>
+        </div>
+
+        <!-- VACCINATIONS -->
+        <div class="pid-vax">
+          <div class="pid-sec-title">Vaccination Record</div>
+          <div id="pid-vax-list"></div>
+        </div>
+
+        <!-- DOCUMENT CHECKLIST -->
+        <div class="pid-section">
+          <div class="pid-sec-title">Document Checklist</div>
+          <div id="pid-docs-list"></div>
+        </div>
+
+        <!-- QR CODE -->
+        <div class="pid-qr-block">
+          <div class="pid-qr-img">
+            <svg class="pid-qr-svg" viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg">
+              <rect width="64" height="64" fill="#0f172a"/>
+              <rect x="4" y="4" width="24" height="24" rx="2" fill="none" stroke="#60A5FA" stroke-width="2.5"/>
+              <rect x="10" y="10" width="12" height="12" rx="1" fill="#60A5FA"/>
+              <rect x="36" y="4" width="24" height="24" rx="2" fill="none" stroke="#60A5FA" stroke-width="2.5"/>
+              <rect x="42" y="10" width="12" height="12" rx="1" fill="#60A5FA"/>
+              <rect x="4" y="36" width="24" height="24" rx="2" fill="none" stroke="#60A5FA" stroke-width="2.5"/>
+              <rect x="10" y="42" width="12" height="12" rx="1" fill="#60A5FA"/>
+              <rect x="36" y="36" width="6" height="6" fill="#60A5FA"/>
+              <rect x="44" y="36" width="6" height="6" fill="#60A5FA"/>
+              <rect x="52" y="36" width="6" height="6" fill="#60A5FA"/>
+              <rect x="36" y="44" width="6" height="6" fill="#60A5FA"/>
+              <rect x="52" y="44" width="6" height="6" fill="#60A5FA"/>
+              <rect x="44" y="52" width="6" height="6" fill="#60A5FA"/>
+              <rect x="52" y="52" width="6" height="6" fill="#60A5FA"/>
+            </svg>
+          </div>
+          <div class="pid-qr-info">
+            <div class="pid-qr-title">Scan to Verify Pet ID</div>
+            <div class="pid-qr-sub">Any vet or buyer can scan this QR to instantly verify this pet's identity, ownership, and vaccination status on PawHub.</div>
+          </div>
+        </div>
+
+        <!-- CTA -->
+        <div class="pid-cta">
+          <button class="pid-cta-btn ghost" onclick="showToast('📞 Connecting to seller...');closePetId()">📞 Call Seller</button>
+          <button class="pid-cta-btn primary" onclick="showToast('💬 Opening chat with seller...');closePetId()">💬 Message Seller</button>
+        </div>
+        <div style="margin:10px 16px 0;">
+          <button class="pid-cta-btn ghost" style="font-size:12px;padding:12px;color:#94A3B8;" onclick="closePetId()">✕ Close</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ================================================================ PET DETAIL ================================================================ -->
+  <div class="view" id="pet-detail">
+    <div class="scroll">
+      <div class="pd-hero photo-cover" id="pd-hero" style="height:280px;">
+        <div class="pd-hero-overlay"></div>
+        <div class="pd-back" onclick="goTo('listings')">←</div>
+        <div class="pd-hero-fav" onclick="showToast('❤️ Saved to favourites')">♡</div>
+        <div class="pd-hero-badge">✓ PawHub Verified</div>
+        <div class="pd-hero-type br" id="pd-type-pill">Breeder</div>
+      </div>
+      <div class="pd-body">
+        <div class="pd-title-row">
+          <div class="pd-name" id="pd-name">Bruno</div>
+          <div class="pd-price" id="pd-price">1,200 RON</div>
+        </div>
+        <div class="pd-meta">
+          <div class="pd-tag" id="pd-breed-tag">Golden Retriever · 3 months</div>
+          <div class="pd-tag" id="pd-sex-tag">Male</div>
+          <div class="pd-tag" id="pd-loc-tag">📍 Sector 1, Bucharest</div>
+        </div>
+
+        <div class="pd-id-strip" id="pd-id-strip">
+          <div class="pd-id-strip-ico">🪪</div>
+          <div class="pd-id-strip-body">
+            <div class="pd-id-strip-title">View Full Digital ID</div>
+            <div class="pd-id-strip-sub" id="pd-chip-line">Tap to see microchip, vaccinations & docs</div>
+          </div>
+          <div class="pd-id-strip-arrow">›</div>
+        </div>
+
+        <div class="pd-section">
+          <div class="pd-sec-label">About</div>
+          <div class="pd-desc" id="pd-desc">—</div>
+        </div>
+
+        <div class="pd-section">
+          <div class="pd-sec-label">At a Glance</div>
+          <div class="pd-stats" id="pd-stats"></div>
+        </div>
+
+        <div class="pd-section">
+          <div class="pd-sec-label">Seller</div>
+          <div class="pd-seller">
+            <div class="pd-seller-avatar" id="pd-seller-avatar">A</div>
+            <div style="flex:1;">
+              <div class="pd-seller-name" id="pd-seller-name">—</div>
+              <div class="pd-seller-meta" id="pd-seller-meta">—</div>
+              <div class="pd-seller-badge" id="pd-seller-badge">✓ ID Verified</div>
+            </div>
+            <div class="pd-seller-rating">
+              <div class="pd-seller-stars" id="pd-stars">⭐ —</div>
+              <div class="pd-seller-rcount" id="pd-rcount">— reviews</div>
+            </div>
+          </div>
+        </div>
+
+        <div class="pd-section">
+          <div class="pd-sec-label">Location</div>
+          <div style="background:#F1F5F9;border-radius:12px;height:100px;display:flex;align-items:center;justify-content:center;font-size:36px;margin-bottom:8px;">🗺️</div>
+          <div style="font-size:13px;color:var(--sub);" id="pd-location">Bucharest</div>
+        </div>
+        <div style="height:90px;"></div>
+      </div>
+    </div>
+    <div class="pd-cta">
+      <button class="pd-cta-call" onclick="showToast('📞 Calling seller...')">📞</button>
+      <button class="pd-cta-msg" onclick="showToast('💬 Chat opened with seller!')">Message Seller</button>
+    </div>
+  </div>
+
+  <!-- ================================================================ SELL PET ================================================================ -->
+  <div class="view" id="sell-pet">
+    <div class="scroll">
+      <div class="sf-hdr hdr">
+        <div class="sbar w" style="padding-bottom:4px;">
+          <div style="display:flex;align-items:center;gap:8px;cursor:pointer;" onclick="goTo('listings')"><span style="font-size:20px;">←</span><span style="font-size:15px;font-weight:800;">Back</span></div>
+          <div class="sicons"><span>●●●</span><span>▲</span><span>■</span></div>
+        </div>
+        <div class="hdr-title" style="font-size:22px;">List Your Pet 🐾</div>
+        <div class="hdr-sub">Free listing · Reviewed within 24 hours</div>
+        <div class="info-strip"><div class="ii">🛡️</div><div class="it"><strong>Every listing is manually reviewed.</strong> We check your pet's documents before it goes live — keeping buyers 100% fraud-free.</div></div>
+      </div>
+
+      <div style="margin-top:16px;padding:0 16px 6px;font-size:11px;font-weight:800;color:#94A3B8;letter-spacing:.5px;text-transform:uppercase;">Photos</div>
+      <div class="sf-photo-zone" onclick="showToast('📷 Photo picker would open here')">
+        <div style="font-size:36px;">📸</div>
+        <div style="font-size:13px;font-weight:700;color:#94A3B8;">Tap to add photos</div>
+        <div style="font-size:11px;color:#CBD5E1;">Up to 8 · First photo = cover</div>
+      </div>
+
+      <div class="sf-field">
+        <div class="sf-label">Species</div>
+        <div class="sf-select-row">
+          <div class="sf-opt sel" onclick="sfSel(this)">🐕 Dog</div>
+          <div class="sf-opt" onclick="sfSel(this)">🐈 Cat</div>
+          <div class="sf-opt" onclick="sfSel(this)">🐇 Rabbit</div>
+          <div class="sf-opt" onclick="sfSel(this)">🦜 Bird</div>
+          <div class="sf-opt" onclick="sfSel(this)">Other</div>
+        </div>
+      </div>
+
+      <div class="sf-field">
+        <div class="sf-label">Listing Type</div>
+        <div class="sf-select-row">
+          <div class="sf-opt sel" onclick="sfSel(this)">🏪 Breeder Sale</div>
+          <div class="sf-opt" onclick="sfSel(this)">♻️ Rehome</div>
+          <div class="sf-opt" onclick="sfSel(this)">🏠 Shelter</div>
+        </div>
+      </div>
+
+      <div class="sf-field">
+        <div class="sf-label">Breed</div>
+        <input class="sf-input" type="text" placeholder="e.g. Golden Retriever, Mixed Breed…">
+      </div>
+
+      <div class="sf-field">
+        <div class="sf-label">Age</div>
+        <input class="sf-input" type="text" placeholder="e.g. 3 months, 1 year…">
+      </div>
+
+      <div class="sf-field">
+        <div class="sf-label">Sex</div>
+        <div class="sf-select-row">
+          <div class="sf-opt sel" onclick="sfSel(this)">♂ Male</div>
+          <div class="sf-opt" onclick="sfSel(this)">♀ Female</div>
+        </div>
+      </div>
+
+      <div class="sf-field">
+        <div class="sf-label">Price (RON)</div>
+        <input class="sf-input" type="number" placeholder="Leave blank or enter 0 for free adoption">
+        <div style="font-size:11px;color:#94A3B8;margin-top:6px;">0 = shown as "Free / Adoption"</div>
+      </div>
+
+      <div class="sf-field">
+        <div class="sf-label">Location</div>
+        <input class="sf-input" type="text" placeholder="e.g. Sector 1, Bucharest">
+      </div>
+
+      <div class="sf-field">
+        <div class="sf-label">Description</div>
+        <textarea class="sf-input" rows="4" placeholder="Personality, routine, needs, why rehoming…" style="resize:none;line-height:1.55;"></textarea>
+      </div>
+
+      <div class="sf-field">
+        <div class="sf-label">Microchip ID (ISO 11784)</div>
+        <input class="sf-input" type="text" placeholder="15-digit chip number" maxlength="20">
+        <div style="font-size:11px;color:#94A3B8;margin-top:6px;">Required — your pet must be chipped before listing.</div>
+      </div>
+
+      <div class="sf-verify-strip">
+        <div style="font-size:28px;">🏥</div>
+        <div style="flex:1;">
+          <div style="font-size:13px;font-weight:800;color:white;margin-bottom:2px;">Vet Verification Required</div>
+          <div style="font-size:11px;color:rgba(255,255,255,.7);line-height:1.5;">A PawHub partner vet confirms your chip & health record before the listing goes live. Book a free 10-min check.</div>
+        </div>
+      </div>
+      <div style="padding:0 16px 12px;">
+        <button class="btn green" style="font-size:13px;padding:13px;margin-top:10px;" onclick="showToast('📅 Opening vet booking — VetPro Bucharest available today!')">Book Free Vet Check →</button>
+      </div>
+
+      <button class="sf-submit" onclick="showToast('✅ Listing submitted! We\'ll review within 24 hours.')">Submit Listing →</button>
+    </div>
+  </div>
+
+  <!-- ================================================================ SERVICES ================================================================ -->
+  <div class="view" id="services">
+    <div class="svc-hdr hdr">
+      <div class="sbar w"><span>9:41</span><div class="sicons"><span>●●●</span><span>▲</span><span>■</span></div></div>
+      <div class="hdr-title">Pet Services 🐾</div>
+      <div class="hdr-sub">Grooming · Walking · Sitting · Boarding</div>
+      <div class="info-strip"><div class="ii">✅</div><div class="it"><strong>All providers are PawHub-verified.</strong> Background-checked, insured, and reviewed by real pet owners in Bucharest.</div></div>
+    </div>
+    <div class="scroll">
+
+      <!-- CATEGORY QUICK PICKS -->
+      <div class="svc-cat-row">
+        <div class="svc-cat"><div class="svc-cat-ico" style="background:#EDE9FE;">🛁</div><div class="svc-cat-lbl">Grooming</div></div>
+        <div class="svc-cat"><div class="svc-cat-ico" style="background:#DBEAFE;">🦮</div><div class="svc-cat-lbl">Walking</div></div>
+        <div class="svc-cat"><div class="svc-cat-ico" style="background:#DCFCE7;">🏠</div><div class="svc-cat-lbl">Sitting</div></div>
+        <div class="svc-cat"><div class="svc-cat-ico" style="background:#FEF3C7;">🏨</div><div class="svc-cat-lbl">Boarding</div></div>
+        <div class="svc-cat"><div class="svc-cat-ico" style="background:#FEE2E2;">✂️</div><div class="svc-cat-lbl">Trimming</div></div>
+        <div class="svc-cat"><div class="svc-cat-ico" style="background:#F0FDF4;">🚗</div><div class="svc-cat-lbl">Transport</div></div>
+      </div>
+
+      <!-- GROOMING -->
+      <div class="sec">🛁 Grooming & Washing</div>
+
+      <div class="svc-card">
+        <div class="svc-photo photo-cover" style="background-image:url('https://images.unsplash.com/photo-1548767797-d8c844163c4a?w=600&q=80&fit=crop');">
+          <div class="svc-photo-overlay"></div>
+          <div class="svc-badge" style="background:rgba(109,40,217,.9);color:white;">✓ Mobile · Comes to you</div>
+          <div class="svc-price-tag">from 80 RON</div>
+        </div>
+        <div class="svc-body">
+          <div class="svc-name">PawSpa Mobile Grooming</div>
+          <div class="svc-provider">📍 Covers all Bucharest sectors · ⭐ 4.9 (218 reviews)</div>
+          <div class="svc-duration">Full wash · blow-dry · nail trim · 60–90 min</div>
+          <div class="svc-row" style="margin-top:8px;">
+            <div class="svc-rating">🕐 Next slot: <strong>Today 15:00</strong></div>
+            <div class="svc-avail">Available</div>
+          </div>
+        </div>
+        <button class="svc-book" onclick="showToast('📅 Booking PawSpa — pick your time slot!')">Book Now</button>
+      </div>
+
+      <div class="svc-card">
+        <div class="svc-photo photo-cover" style="background-image:url('https://images.unsplash.com/photo-1587300003388-59208cc962cb?w=600&q=80&fit=crop&crop=top');">
+          <div class="svc-photo-overlay"></div>
+          <div class="svc-badge" style="background:rgba(59,130,246,.9);color:white;">✓ Salon · Drop-off</div>
+          <div class="svc-price-tag">from 60 RON</div>
+        </div>
+        <div class="svc-body">
+          <div class="svc-name">FurFresh Salon — Floreasca</div>
+          <div class="svc-provider">📍 Str. Floreasca 18, S1 · ⭐ 4.8 (143 reviews)</div>
+          <div class="svc-duration">Wash · cut · de-shed · 45–60 min</div>
+          <div class="svc-row" style="margin-top:8px;">
+            <div class="svc-rating">🕐 Next slot: <strong>Tomorrow 10:00</strong></div>
+            <div class="svc-avail">Available</div>
+          </div>
+        </div>
+        <button class="svc-book" onclick="showToast('📅 Booking FurFresh Salon!')">Book Now</button>
+      </div>
+
+      <!-- DOG WALKING -->
+      <div class="sec">🦮 Dog Walking</div>
+
+      <div class="svc-card">
+        <div class="svc-photo photo-cover" style="background-image:url('https://images.unsplash.com/photo-1450778869180-41d0601e046e?w=600&q=80&fit=crop');">
+          <div class="svc-photo-overlay"></div>
+          <div class="svc-badge" style="background:rgba(34,197,94,.9);color:white;">📍 Live GPS tracking</div>
+          <div class="svc-price-tag">35 RON / walk</div>
+        </div>
+        <div class="svc-body">
+          <div class="svc-name">Andrei — Professional Walker</div>
+          <div class="svc-provider">📍 Sector 1 & 2, Bucharest · ⭐ 5.0 (94 reviews)</div>
+          <div class="svc-duration">30 or 60 min · Group or solo · Daily available</div>
+          <div class="svc-row" style="margin-top:8px;">
+            <div class="svc-rating">🐕 Walks up to <strong>3 dogs</strong> at once</div>
+            <div class="svc-avail">Available</div>
+          </div>
+        </div>
+        <button class="svc-book" onclick="showToast('🦮 Booking Andrei — choose 30 or 60 min walk!')">Book Walk</button>
+      </div>
+
+      <div class="svc-card">
+        <div class="svc-photo photo-cover" style="background-image:url('https://images.unsplash.com/photo-1601758125946-6ec2ef64daf8?w=600&q=80&fit=crop');">
+          <div class="svc-photo-overlay"></div>
+          <div class="svc-badge" style="background:rgba(34,197,94,.9);color:white;">📍 Live GPS tracking</div>
+          <div class="svc-price-tag">40 RON / walk</div>
+        </div>
+        <div class="svc-body">
+          <div class="svc-name">Maria — Certified Dog Trainer</div>
+          <div class="svc-provider">📍 Sector 3 & 4, Bucharest · ⭐ 4.9 (67 reviews)</div>
+          <div class="svc-duration">60 min · Solo only · Training during walk included</div>
+          <div class="svc-row" style="margin-top:8px;">
+            <div class="svc-rating">🕐 Next: <strong>Today 18:00</strong></div>
+            <div class="svc-avail">Available</div>
+          </div>
+        </div>
+        <button class="svc-book" onclick="showToast('🦮 Booking Maria — solo walk with training!')">Book Walk</button>
+      </div>
+
+      <!-- PET SITTING & BOARDING -->
+      <div class="sec">🏠 Pet Sitting & Boarding</div>
+      <div style="margin:-4px 16px 12px;background:#EDE9FE;border-radius:14px;padding:11px 14px;font-size:12px;color:#6D28D9;font-weight:600;line-height:1.5;">
+        🧳 Going on holiday or a work trip? Leave your pet with a trusted sitter — in their home or yours. From 1 night to several weeks.
+      </div>
+
+      <div class="svc-card">
+        <div class="svc-photo photo-cover" style="background-image:url('https://images.unsplash.com/photo-1535268647677-300dbf3d78d1?w=600&q=80&fit=crop');">
+          <div class="svc-photo-overlay"></div>
+          <div class="svc-badge" style="background:rgba(245,158,11,.95);color:white;">🏠 At sitter's home</div>
+          <div class="svc-price-tag">120 RON / night</div>
+        </div>
+        <div class="svc-body">
+          <div class="svc-name">Ioana — Home Pet Sitter</div>
+          <div class="svc-provider">📍 Sector 2, Bucharest · ⭐ 4.9 (112 reviews)</div>
+          <div class="svc-duration">1 night to 4 weeks · Daily photo & video updates · Outdoor garden</div>
+          <div class="svc-row" style="margin-top:8px;">
+            <div class="svc-rating">🏡 <strong>Max 2 pets</strong> at a time</div>
+            <div class="svc-avail">Available from Sat</div>
+          </div>
+        </div>
+        <button class="svc-book" onclick="showToast('🏠 Booking Ioana — pick your stay dates!')">Book Stay</button>
+      </div>
+
+      <div class="svc-card">
+        <div class="svc-photo photo-cover" style="background-image:url('https://images.unsplash.com/photo-1601758228041-f3b2795255f1?w=600&q=80&fit=crop');">
+          <div class="svc-photo-overlay"></div>
+          <div class="svc-badge" style="background:rgba(59,130,246,.9);color:white;">🚪 Sitter comes to you</div>
+          <div class="svc-price-tag">150 RON / night</div>
+        </div>
+        <div class="svc-body">
+          <div class="svc-name">Radu — In-Home Sitter</div>
+          <div class="svc-provider">📍 All sectors, Bucharest · ⭐ 5.0 (58 reviews)</div>
+          <div class="svc-duration">Stays at your place · Your pet never leaves home · 1–14 nights</div>
+          <div class="svc-row" style="margin-top:8px;">
+            <div class="svc-rating">🕐 Available <strong>this weekend</strong></div>
+            <div class="svc-avail">Available</div>
+          </div>
+        </div>
+        <button class="svc-book" onclick="showToast('🚪 Booking Radu — sitter comes to your home!')">Book Stay</button>
+      </div>
+
+      <div class="svc-card">
+        <div class="svc-photo photo-cover" style="background-image:url('https://images.unsplash.com/photo-1520087619250-584369851138?w=600&q=80&fit=crop');">
+          <div class="svc-photo-overlay"></div>
+          <div class="svc-badge" style="background:rgba(239,68,68,.9);color:white;">🏨 Pet Hotel</div>
+          <div class="svc-price-tag">200 RON / night</div>
+        </div>
+        <div class="svc-body">
+          <div class="svc-name">PawHotel Bucharest Premium</div>
+          <div class="svc-provider">📍 Bd. Pipera 10, S2 · ⭐ 4.8 (301 reviews)</div>
+          <div class="svc-duration">Private suites · 24h supervision · Vet on call · Up to 30 nights</div>
+          <div class="svc-row" style="margin-top:8px;">
+            <div class="svc-rating">🏨 <strong>15 suites</strong> available</div>
+            <div class="svc-avail">3 spots left</div>
+          </div>
+        </div>
+        <button class="svc-book" onclick="showToast('🏨 Booking PawHotel — choose your suite dates!')">Book Suite</button>
+      </div>
+
+      <div style="height:90px;"></div>
+    </div>
+    <div class="bnav" style="position:relative;">
+      <div class="ni" onclick="switchTab('home',this)"><div class="ico">🏠</div><div class="lbl">Home</div></div>
+      <div class="ni" onclick="switchTab('listings',this)"><div class="ico">🛒</div><div class="lbl">Shop</div></div>
+      <div class="fab" onclick="switchTab('scan',null)"><div class="fab-ico">⬡</div></div>
+      <div class="ni act" onclick="switchTab('services',this)"><div class="ico">🐾</div><div class="lbl">Services</div></div>
+      <div class="ni" onclick="switchTab('vets',this)"><div class="ico">🏥</div><div class="lbl">Vets</div></div>
+    </div>
+  </div>
+
+  <!-- ================================================================ VETS ================================================================ -->
+  <div class="view" id="vets">
+    <div class="vet-hdr hdr">
+      <div class="sbar w"><span>9:41</span><div class="sicons"><span>●●●</span><span>▲</span><span>■</span></div></div>
+      <div class="hdr-title">Vet Partners 🏥</div>
+      <div class="hdr-sub">Instant digital records · Book in seconds</div>
+      <div class="info-strip"><div class="ii">🤝</div><div class="it"><strong>Partner clinics</strong> access your pet's full digital passport instantly by scanning the QR code — no forms needed.</div></div>
+    </div>
+    <div class="scroll">
+      <div class="sec">Pre-Registration Guide</div>
+      <div class="card">
+        <div class="predoc">
+          <div class="predoc-title">📋 What Max needs — Deadline: May 31</div>
+          <div style="background:#EFF6FF;border-radius:12px;padding:10px 13px;margin-bottom:10px;font-size:11px;color:#1D4ED8;line-height:1.55;font-weight:600;">
+            PawHub shows you exactly what documents to collect and where to submit them. Registration happens in person at a partner vet or ANSVSA office — we get you ready.
+          </div>
+          <div class="doc-item"><div class="di-ico">🔖</div><div style="flex:1;"><div class="di-name">Microchip (ISO 11784/85)</div><div class="di-desc">Confirmed by VetPro during appointment ✓</div></div><span class="chip g" style="flex-shrink:0;">✓ Have it</span></div>
+          <div class="doc-item"><div class="di-ico">💉</div><div style="flex:1;"><div class="di-name">Rabies Vaccination Certificate</div><div class="di-desc">Original paper cert · Valid Oct 2026</div></div><span class="chip g" style="flex-shrink:0;">✓ Have it</span></div>
+          <div class="doc-item"><div class="di-ico">📄</div><div style="flex:1;"><div class="di-name">ANSVSA Registration Certificate</div><div class="di-desc">Submit at partner vet or ANSVSA office</div></div><span class="chip o" style="flex-shrink:0;">⏳ To get</span></div>
+          <div class="doc-item"><div class="di-ico">📸</div><div style="flex:1;"><div class="di-name">Owner ID + 2 pet photos</div><div class="di-desc">Bring originals to your appointment</div></div><span class="chip o" style="flex-shrink:0;">⏳ To get</span></div>
+          <div class="doc-item"><div class="di-ico">🌍</div><div style="flex:1;"><div class="di-name">EU Animal Passport</div><div class="di-desc">Only if travelling abroad — optional now</div></div><span class="chip b" style="flex-shrink:0;">Optional</span></div>
+          <div style="display:flex;gap:8px;margin-top:8px;">
+            <button class="btn green" style="font-size:13px;padding:12px;" onclick="showToast('📍 VetPro Clinic, Bd. Unirii 45 — open today · Bring all 4 documents')">Where to go →</button>
+            <button class="btn ghost" style="font-size:13px;padding:12px;width:120px;" onclick="showToast('📥 Document checklist PDF saved!')">Save Checklist</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="sec">Partner Clinics</div>
+      <div class="vet-card">
+        <div class="vc-photo photo-cover" style="background-image:url('https://images.unsplash.com/photo-1559190394-df5a28aab5c5?w=600&q=80&fit=crop');"><div class="vc-photo-label"><span class="chip g">✓ Licensed</span><span class="chip b">Passport Access</span><span class="chip pu">Doc Guide</span></div></div>
+        <div class="vc-top">
+          <div class="vc-info">
+            <div class="vc-name">VetPro Clinic Bucharest</div>
+            <div class="vc-addr">📍 Bd. Unirii 45, S4 · ⭐ 4.9 (312 reviews)</div>
+          </div>
+        </div>
+        <div class="slots">
+          <div class="slot" onclick="showToast('✅ 10:00 confirmed for Max!')">10:00</div>
+          <div class="slot" onclick="showToast('✅ 11:30 confirmed!')">11:30</div>
+          <div class="slot full">13:00 ✗</div>
+          <div class="slot" onclick="showToast('✅ 15:00 confirmed!')">15:00</div>
+          <div class="slot" onclick="showToast('✅ 16:30 confirmed!')">16:30</div>
+        </div>
+        <div class="vc-footer"><span class="vc-plan">Partner plan · Full digital record access</span><span class="vc-price">€29 / mo</span></div>
+      </div>
+
+      <div class="vet-card">
+        <div class="vc-photo photo-cover" style="background-image:url('https://images.unsplash.com/photo-1551601651-2a8555f1a136?w=600&q=80&fit=crop');"><div class="vc-photo-label"><span class="chip g">✓ Licensed</span><span class="chip b">Passport Access</span></div></div>
+        <div class="vc-top">
+          <div class="vc-info">
+            <div class="vc-name">Animal Care Center</div>
+            <div class="vc-addr">📍 Str. Floreasca 22, S1 · ⭐ 4.7 (189)</div>
+          </div>
+        </div>
+        <div class="slots">
+          <div class="slot full">09:00 ✗</div>
+          <div class="slot" onclick="showToast('✅ 12:00 confirmed!')">12:00</div>
+          <div class="slot" onclick="showToast('✅ 14:30 confirmed!')">14:30</div>
+          <div class="slot" onclick="showToast('✅ 17:00 confirmed!')">17:00</div>
+        </div>
+        <div class="vc-footer"><span class="vc-plan">Partner plan</span><span class="vc-price">€29 / mo</span></div>
+      </div>
+
+      <div class="vet-card">
+        <div class="vc-photo photo-cover" style="background-image:url('https://images.unsplash.com/photo-1612531386530-97286d97c2d2?w=600&q=80&fit=crop');"><div class="vc-photo-label"><span class="chip g">✓ Licensed</span><span class="chip r">Emergency</span></div></div>
+        <div class="vc-top">
+          <div class="vc-info">
+            <div class="vc-name">PetMed 24h — Emergency</div>
+            <div class="vc-addr">📍 Calea Victoriei 100 · 🕐 Open 24/7</div>
+          </div>
+        </div>
+        <div class="slots">
+          <div class="slot" onclick="showToast('🚨 Emergency booked! Est. wait: 15 min')">NOW</div>
+          <div class="slot" onclick="showToast('✅ +30 min confirmed!')">+30 min</div>
+          <div class="slot" onclick="showToast('✅ +1 hour confirmed!')">+1 hour</div>
+        </div>
+        <div class="vc-footer"><span class="vc-plan">Premium emergency partner</span><span class="vc-price">€29 / mo</span></div>
+      </div>
+
+      <div style="padding:0 16px 24px;">
+        <button class="btn outline" onclick="showToast('🤝 Partnership request sent!')">Invite a clinic to partner</button>
+      </div>
+    </div>
+    <div class="bnav" style="position:relative;">
+      <div class="ni" onclick="switchTab('home',this)"><div class="ico">🏠</div><div class="lbl">Home</div></div>
+      <div class="ni" onclick="switchTab('listings',this)"><div class="ico">🛒</div><div class="lbl">Shop</div></div>
+      <div class="fab" onclick="switchTab('scan',null)"><div class="fab-ico">⬡</div></div>
+      <div class="ni" onclick="switchTab('services',this)"><div class="ico">🐾</div><div class="lbl">Services</div></div>
+      <div class="ni act" onclick="switchTab('vets',this)"><div class="ico">🏥</div><div class="lbl">Vets</div></div>
+    </div>
+  </div>
+
+  <!-- ================================================================ SCAN MENU ================================================================ -->
+  <div class="view" id="scan">
+    <div class="scan-hdr hdr">
+      <div class="sbar w"><span>9:41</span><div class="sicons"><span>●●●</span><span>▲</span><span>■</span></div></div>
+      <div class="hdr-title">PawHub Scanner 🔍</div>
+      <div class="hdr-sub">Identify, verify, and authenticate instantly</div>
+    </div>
+    <div class="scroll">
+      <div style="padding:6px 20px 2px;font-size:13px;color:var(--sub);font-weight:600;">Choose a scan mode</div>
+      <div class="scan-opt-row">
+
+        <div class="scan-opt" onclick="goTo('qr-scanner')">
+          <div class="scan-opt-ico blue">📱</div>
+          <div style="flex:1;">
+            <div class="scan-opt-title">Scan QR / Microchip Tag</div>
+            <div class="scan-opt-sub">Point at a pet's QR collar tag or passport to instantly pull up their full verified profile</div>
+          </div>
+          <div class="scan-opt-arrow">›</div>
+          <div class="scan-badge">FAST</div>
+        </div>
+
+        <div class="scan-opt" onclick="goTo('dog-ai')">
+          <div class="scan-opt-ico purple">🐕</div>
+          <div style="flex:1;">
+            <div class="scan-opt-title">Identify Dog with AI</div>
+            <div class="scan-opt-sub">Point camera at any dog — AI detects breed, cross-checks lost reports nearby, and shows owner info if registered</div>
+          </div>
+          <div class="scan-opt-arrow">›</div>
+          <div class="scan-badge" style="background:linear-gradient(135deg,#7C3AED,#5B21B6);">AI</div>
+        </div>
+
+        <div class="scan-opt" onclick="goTo('doc-verify')">
+          <div class="scan-opt-ico green">📄</div>
+          <div style="flex:1;">
+            <div class="scan-opt-title">Verify a Document</div>
+            <div class="scan-opt-sub">Scan an ownership certificate, vaccine booklet, or breeder licence to check authenticity against official registries</div>
+          </div>
+          <div class="scan-opt-arrow">›</div>
+        </div>
+
+      </div>
+
+      <div style="margin:18px 16px 0;background:var(--card);border-radius:20px;padding:14px 16px;box-shadow:0 2px 12px rgba(0,0,0,.06);">
+        <div style="font-size:13px;font-weight:800;color:var(--text);margin-bottom:10px;">Recent Scans</div>
+        <div style="display:flex;align-items:center;gap:12px;padding:8px 0;border-bottom:1px solid #F1F5F9;">
+          <div style="width:36px;height:36px;border-radius:10px;background-size:cover;background-position:center;flex-shrink:0;background-image:url('https://images.unsplash.com/photo-1543466835-00a7907e9de1?w=120&q=80&fit=crop&crop=faces');"></div>
+          <div style="flex:1;"><div style="font-size:13px;font-weight:700;color:var(--text);">Max — Passport QR</div><div style="font-size:11px;color:var(--sub);">2 min ago · Labrador Retriever · Verified</div></div>
+          <span class="chip g">✓</span>
+        </div>
+        <div style="display:flex;align-items:center;gap:12px;padding:8px 0;border-bottom:1px solid #F1F5F9;">
+          <div style="width:36px;height:36px;border-radius:10px;background:#DCFCE7;flex-shrink:0;display:flex;align-items:center;justify-content:center;font-size:18px;">📄</div>
+          <div style="flex:1;"><div style="font-size:13px;font-weight:700;color:var(--text);">Ownership Certificate</div><div style="font-size:11px;color:var(--sub);">Yesterday · ANSVSA · Authentic</div></div>
+          <span class="chip g">✓</span>
+        </div>
+        <div style="display:flex;align-items:center;gap:12px;padding:8px 0;">
+          <div style="width:36px;height:36px;border-radius:10px;background:#FEE2E2;flex-shrink:0;display:flex;align-items:center;justify-content:center;font-size:18px;">📄</div>
+          <div style="flex:1;"><div style="font-size:13px;font-weight:700;color:var(--text);">Vaccine Booklet (OLX listing)</div><div style="font-size:11px;color:var(--sub);">2 days ago · ANSVSA · ⚠️ Mismatch found</div></div>
+          <span class="chip r">⚠️</span>
+        </div>
+      </div>
+      <div style="height:24px;"></div>
+    </div>
+    <div class="bnav" style="position:relative;">
+      <div class="ni" onclick="switchTab('home',this)"><div class="ico">🏠</div><div class="lbl">Home</div></div>
+      <div class="ni" onclick="switchTab('listings',this)"><div class="ico">🛒</div><div class="lbl">Shop</div></div>
+      <div class="fab" onclick="switchTab('scan',null)"><div class="fab-ico">⬡</div></div>
+      <div class="ni" onclick="switchTab('services',this)"><div class="ico">🐾</div><div class="lbl">Services</div></div>
+      <div class="ni" onclick="switchTab('vets',this)"><div class="ico">🏥</div><div class="lbl">Vets</div></div>
+    </div>
+  </div>
+
+  <!-- ================================================================ QR SCANNER ================================================================ -->
+  <div class="view" id="qr-scanner">
+    <div class="sbar d" style="background:#111;padding-top:4px;flex-shrink:0;"><span style="color:white;">9:41</span><div class="sicons" style="color:white;"><span>●●●</span><span>▲</span><span>■</span></div></div>
+    <div class="qr-viewfinder">
+      <div class="qr-bg"></div>
+      <div style="position:absolute;inset:0;background:rgba(0,0,0,.55);"></div>
+      <!-- cut-out effect around frame -->
+      <div class="qr-frame">
+        <div class="qr-corner tl"></div>
+        <div class="qr-corner tr"></div>
+        <div class="qr-corner bl"></div>
+        <div class="qr-corner br"></div>
+      </div>
+      <div class="qr-laser"></div>
+      <div style="position:absolute;top:14px;left:14px;background:rgba(0,0,0,.55);backdrop-filter:blur(8px);border-radius:12px;padding:6px 12px;color:white;font-size:11px;font-weight:700;">PawHub Scanner</div>
+      <div style="position:absolute;top:14px;right:14px;background:rgba(0,0,0,.55);backdrop-filter:blur(8px);border-radius:12px;padding:6px 12px;cursor:pointer;" onclick="showToast('💡 Flash enabled!')"><span style="font-size:18px;">🔦</span></div>
+      <div class="qr-hint">Align QR code or microchip tag within frame · <span>tap to scan</span></div>
+    </div>
+    <div class="qr-modes">
+      <div class="qr-mode act" id="qm-passport">Pet Passport</div>
+      <div class="qr-mode off" id="qm-listing" onclick="document.getElementById('qm-passport').className='qr-mode off';this.className='qr-mode act';showToast('Mode: Listing Verification')">Listing QR</div>
+      <div class="qr-mode off" id="qm-vet" onclick="document.getElementById('qm-passport').className='qr-mode off';this.className='qr-mode act';showToast('Mode: Vet Record Access')">Vet Records</div>
+    </div>
+    <div class="qr-result">
+      <div style="font-size:11px;font-weight:700;color:#475569;padding:0 2px 8px;letter-spacing:.3px;">LAST SCAN RESULT</div>
+      <div class="qr-res-card" onclick="goTo('passport')">
+        <div class="qr-res-photo photo-cover" style="background-image:url('https://images.unsplash.com/photo-1543466835-00a7907e9de1?w=200&q=85&fit=crop&crop=faces');"></div>
+        <div style="flex:1;">
+          <div class="qr-res-name">Max</div>
+          <div class="qr-res-breed">Labrador Retriever · 3 yrs · Microchip: 64209310…</div>
+          <div class="qr-res-chips">
+            <span class="chip g">✓ Vet Confirmed</span>
+            <span class="chip b">EU Ready</span>
+            <span class="chip pu">Vaccinated</span>
+          </div>
+        </div>
+        <div class="qr-res-arrow">›</div>
+      </div>
+    </div>
+    <div style="padding:10px 16px 6px;background:#111;">
+      <button class="btn blue" onclick="showToast('📱 Scanning… QR detected! Passport loaded in 0.4s')">Tap to Simulate Scan</button>
+    </div>
+    <div class="qr-back">
+      <button class="btn ghost" style="background:rgba(255,255,255,.07);color:rgba(255,255,255,.6);font-size:14px;margin-bottom:16px;" onclick="goTo('scan')">← Back to Scanner Menu</button>
+    </div>
+  </div>
+
+  <!-- ================================================================ DOG AI ================================================================ -->
+  <div class="view" id="dog-ai">
+    <div class="sbar d" style="background:#0a0a1a;padding-top:4px;flex-shrink:0;"><span style="color:white;">9:41</span><div class="sicons" style="color:white;"><span>●●●</span><span>▲</span><span>■</span></div></div>
+    <div class="ai-viewfinder">
+      <div class="ai-feed"></div>
+      <div class="ai-overlay"></div>
+      <div class="ai-bbox">
+        <div class="ai-bbox-label">German Shepherd Mix</div>
+        <div class="ai-conf">93.7% confidence</div>
+      </div>
+      <div class="ai-scan-line"></div>
+      <div class="ai-corner-label">🐕 AI Dog Recognition</div>
+      <div style="position:absolute;top:12px;right:14px;background:rgba(0,0,0,.6);backdrop-filter:blur(8px);border-radius:12px;padding:6px 12px;cursor:pointer;" onclick="showToast('📸 Photo saved for report!')"><span style="font-size:18px;color:white;">📸</span></div>
+    </div>
+    <div class="ai-panel">
+      <div style="font-size:11px;font-weight:700;color:#475569;letter-spacing:.3px;margin-bottom:8px;">AI ANALYSIS</div>
+    </div>
+    <div class="ai-steps">
+      <div class="ai-step">
+        <div class="ai-step-ico">🔍</div>
+        <div class="ai-step-label">Breed detection</div>
+        <div class="ai-step-status done">German Shepherd Mix ✓</div>
+      </div>
+      <div class="ai-step">
+        <div class="ai-step-ico">📏</div>
+        <div class="ai-step-label">Size &amp; colour analysis</div>
+        <div class="ai-step-status done">Large · Black &amp; brown ✓</div>
+      </div>
+      <div class="ai-step">
+        <div class="ai-step-ico">🗺️</div>
+        <div class="ai-step-label">Cross-checking lost reports (3.2 km)</div>
+        <div class="ai-step-status run">Searching nearby…</div>
+      </div>
+      <div class="ai-step">
+        <div class="ai-step-ico">🔖</div>
+        <div class="ai-step-label">Microchip registry lookup</div>
+        <div class="ai-step-status pend">Pending collar scan</div>
+      </div>
+    </div>
+
+    <!-- MATCH FOUND -->
+    <div class="ai-match" onclick="goTo('lostfound')">
+      <div class="ai-match-title">⚠️  POSSIBLE MATCH FOUND — 1.8 KM AWAY</div>
+      <div class="ai-match-row">
+        <div class="ai-match-photo photo-cover" style="background-image:url('https://images.unsplash.com/photo-1548199973-03cce0bbc87b?w=200&q=80&fit=crop');"></div>
+        <div style="flex:1;">
+          <div class="ai-match-name">Rex — Lost since yesterday</div>
+          <div class="ai-match-dist">📍 Bulevardul Unirii, Sector 4 · German Shepherd · Black &amp; brown · 35 kg</div>
+          <div style="margin-top:5px;display:flex;gap:5px;">
+            <span class="chip pu">86% visual match</span>
+            <span class="chip r">LOST</span>
+          </div>
+        </div>
+      </div>
+      <div class="ai-match-btns">
+        <button class="ai-match-btn pu" onclick="showToast('📞 Connecting you to Rex\'s owner! Thank you!')">Notify Owner</button>
+        <button class="ai-match-btn gh" onclick="showToast('🐕 Reported to nearest shelter — Sector 4')">Send to Shelter</button>
+      </div>
+    </div>
+
+    <div class="ai-back">
+      <button class="btn ghost" style="background:rgba(255,255,255,.07);color:rgba(255,255,255,.6);font-size:14px;margin-bottom:16px;" onclick="goTo('scan')">← Back to Scanner Menu</button>
+    </div>
+  </div>
+
+  <!-- ================================================================ DOC VERIFY ================================================================ -->
+  <div class="view" id="doc-verify">
+    <div class="dv-hdr hdr">
+      <div class="sbar w"><span>9:41</span><div class="sicons"><span>●●●</span><span>▲</span><span>■</span></div></div>
+      <div class="hdr-title">Document Verify 📄</div>
+      <div class="hdr-sub">Authenticate ownership, vaccine &amp; breeder docs</div>
+      <div class="info-strip"><div class="ii">🛡️</div><div class="it"><strong>Before you buy:</strong> scan the seller's documents. PawHub checks document format, internal consistency, dates, and vet licence validity — so you spot fakes instantly.</div></div>
+    </div>
+    <div class="scroll">
+      <div class="dv-doc-types">
+        <div class="dv-dtype act" onclick="dvType(this)">All</div>
+        <div class="dv-dtype" onclick="dvType(this)">🏷️ Ownership</div>
+        <div class="dv-dtype" onclick="dvType(this)">💉 Vaccine</div>
+        <div class="dv-dtype" onclick="dvType(this)">🐾 Breeder Licence</div>
+        <div class="dv-dtype" onclick="dvType(this)">🌍 EU Passport</div>
+      </div>
+
+      <div class="dv-upload-box" onclick="showToast('📷 Camera opened — point at document')">
+        <div class="dv-upload-ico">📷</div>
+        <div class="dv-upload-title">Scan or photograph document</div>
+        <div class="dv-upload-sub">Point camera at certificate, stamp, or booklet — AI reads and verifies in under 3 seconds</div>
+      </div>
+      <div class="dv-or">— or choose from gallery —</div>
+      <div class="dv-quick">
+        <div class="dv-q" onclick="showToast('🖼️ Gallery opened')"><div class="dv-q-ico">🖼️</div><div class="dv-q-lbl">Photo Gallery</div></div>
+        <div class="dv-q" onclick="showToast('📁 Files opened')"><div class="dv-q-ico">📁</div><div class="dv-q-lbl">PDF / File</div></div>
+        <div class="dv-q" onclick="showToast('📋 Paste listing URL to verify')"><div class="dv-q-ico">🔗</div><div class="dv-q-lbl">Listing URL</div></div>
+      </div>
+
+      <!-- VERIFIED RESULT EXAMPLE -->
+      <div class="dv-result">
+        <div class="dv-result-hdr">
+          <div class="dv-result-icon">✅</div>
+          <div>
+            <div class="dv-result-title">Document Authentic</div>
+            <div class="dv-result-sub">ANSVSA Ownership Certificate · Scanned 2 min ago</div>
+          </div>
+        </div>
+        <div class="dv-checks">
+          <div class="dv-check"><div class="dv-check-ico">🔖</div><div class="dv-check-label">Certificate format &amp; serial structure</div><div class="dv-check-val ok">Valid format ✓</div></div>
+          <div class="dv-check"><div class="dv-check-ico">🔬</div><div class="dv-check-label">Microchip ID format (ISO 11784)</div><div class="dv-check-val ok">15-digit valid ✓</div></div>
+          <div class="dv-check"><div class="dv-check-ico">📅</div><div class="dv-check-label">Issue date &amp; expiry consistency</div><div class="dv-check-val ok">Dates consistent ✓</div></div>
+          <div class="dv-check"><div class="dv-check-ico">🏥</div><div class="dv-check-label">Vet clinic licence number format</div><div class="dv-check-val ok">Valid ✓</div></div>
+          <div class="dv-check"><div class="dv-check-ico">🖨️</div><div class="dv-check-label">Document layout &amp; stamp detection</div><div class="dv-check-val ok">Official layout ✓</div></div>
+        </div>
+      </div>
+
+      <!-- SUSPICIOUS RESULT EXAMPLE -->
+      <div class="dv-result" style="margin-top:12px;">
+        <div class="dv-result-hdr warn">
+          <div class="dv-result-icon">⚠️</div>
+          <div>
+            <div class="dv-result-title">Suspicious Document</div>
+            <div class="dv-result-sub">Vaccine Booklet from OLX listing · Scanned yesterday</div>
+          </div>
+        </div>
+        <div class="dv-checks">
+          <div class="dv-check"><div class="dv-check-ico">💉</div><div class="dv-check-label">Vaccine batch number</div><div class="dv-check-val ok">Valid ✓</div></div>
+          <div class="dv-check"><div class="dv-check-ico">🔖</div><div class="dv-check-label">Vet clinic licence</div><div class="dv-check-val warn">Expired 2023 ⚠️</div></div>
+          <div class="dv-check"><div class="dv-check-ico">🔬</div><div class="dv-check-label">Microchip ID on document</div><div class="dv-check-val fail">Not in ANSVSA ✗</div></div>
+          <div class="dv-check"><div class="dv-check-ico">🖨️</div><div class="dv-check-label">Document print signature</div><div class="dv-check-val warn">Possible copy ⚠️</div></div>
+          <div style="margin-top:8px;">
+            <button class="btn red" style="font-size:13px;padding:12px;" onclick="showToast('🚨 Listing reported for fraud review. Thank you for keeping PawHub safe!')">Report This Listing</button>
+          </div>
+        </div>
+      </div>
+
+      <div style="padding:14px 16px 24px;">
+        <button class="btn ghost" onclick="goTo('scan')">← Back to Scanner Menu</button>
+      </div>
+    </div>
+  </div>
+
+</div>
+<script>
+  /* ── PET DIGITAL ID DATA ── */
+  const PET_DATA = {
+    bruno: {
+      name:'Bruno', breed:'Golden Retriever · 3 months', sex:'Male', dob:'14 Feb 2026',
+      colour:'Golden / Cream', chip:'642094 1001 23456', passport:'RO-2026-GR-00881',
+      photo:'https://images.unsplash.com/photo-1552053831-71594a27632d?w=400&q=80&fit=crop',
+      vet:'Dr. Popescu A. — VetPro Bucharest (Partner)', type:'Breeder', listType:'🐕 Dog',
+      vax:[
+        {name:'Rabies',date:'10 Mar 2026',status:'ok'},
+        {name:'DHPP (5-in-1)',date:'10 Mar 2026',status:'ok'},
+        {name:'Leptospirosis',date:'10 Mar 2026',status:'ok'},
+        {name:'Bordetella',date:'—',status:'due'},
+      ],
+      docs:[
+        {ico:'📄',name:'Breeder Certificate (ANSVSA)',status:'ok'},
+        {ico:'💉',name:'Vaccination Booklet',status:'ok'},
+        {ico:'🔬',name:'Microchip Registration',status:'ok'},
+        {ico:'🩺',name:'Health Certificate',status:'ok'},
+        {ico:'🧬',name:'Pedigree (FCI)',status:'ok'},
+      ]
+    },
+    mimi: {
+      name:'Mimi', breed:'British Shorthair · 6 months', sex:'Female', dob:'05 Nov 2025',
+      colour:'Blue / Grey', chip:'642094 1001 78210', passport:'RO-2025-BS-00342',
+      photo:'https://images.unsplash.com/photo-1574158622682-e40e69881006?w=400&q=80&fit=crop&crop=faces',
+      vet:'Dr. Ionescu M. — FelineCare Bucharest (Partner)', type:'Adoption', listType:'🐈 Cat',
+      vax:[
+        {name:'Rabies',date:'12 Jan 2026',status:'ok'},
+        {name:'FVRCP',date:'12 Jan 2026',status:'ok'},
+        {name:'FeLV',date:'12 Jan 2026',status:'ok'},
+      ],
+      docs:[
+        {ico:'📄',name:'Adoption Agreement',status:'ok'},
+        {ico:'💉',name:'Vaccination Booklet',status:'ok'},
+        {ico:'🔬',name:'Microchip Registration',status:'ok'},
+        {ico:'🩺',name:'Health Certificate',status:'ok'},
+        {ico:'🐾',name:'Sterilisation Record',status:'ok'},
+      ]
+    },
+    rex: {
+      name:'Rex', breed:'Poodle · 1 year', sex:'Male', dob:'22 Apr 2025',
+      colour:'White / Apricot', chip:'642094 1001 55038', passport:'RO-2025-PO-00567',
+      photo:'https://images.unsplash.com/photo-1583512603806-077998240c7a?w=400&q=80&fit=crop',
+      vet:'Dr. Radu C. — Municipal Shelter Băneasa (Partner)', type:'Shelter', listType:'🐕 Dog',
+      vax:[
+        {name:'Rabies',date:'15 Feb 2026',status:'ok'},
+        {name:'DHPP (5-in-1)',date:'15 Feb 2026',status:'ok'},
+        {name:'Leptospirosis',date:'15 Feb 2026',status:'ok'},
+        {name:'Kennel Cough',date:'15 Feb 2026',status:'ok'},
+      ],
+      docs:[
+        {ico:'🏠',name:'Shelter Intake Record',status:'ok'},
+        {ico:'💉',name:'Vaccination Booklet',status:'ok'},
+        {ico:'🔬',name:'Microchip Registration',status:'ok'},
+        {ico:'🐾',name:'Sterilisation Record',status:'ok'},
+        {ico:'🩺',name:'Health Certificate',status:'ok'},
+      ]
+    },
+    nala: {
+      name:'Nala', breed:'Ragdoll · 4 months', sex:'Female', dob:'10 Jan 2026',
+      colour:'Seal Colourpoint', chip:'642094 1001 91042', passport:'RO-2026-RD-00124',
+      photo:'https://images.unsplash.com/photo-1513360371669-4adf3dd7dff8?w=400&q=80&fit=crop&crop=faces',
+      vet:'Dr. Stan E. — PetMed Sector 2 (Partner)', type:'Breeder', listType:'🐈 Cat',
+      vax:[
+        {name:'Rabies',date:'20 Mar 2026',status:'ok'},
+        {name:'FVRCP',date:'20 Mar 2026',status:'ok'},
+        {name:'FeLV',date:'20 Mar 2026',status:'ok'},
+      ],
+      docs:[
+        {ico:'📄',name:'Breeder Certificate (ANSVSA)',status:'ok'},
+        {ico:'💉',name:'Vaccination Booklet',status:'ok'},
+        {ico:'🔬',name:'Microchip Registration',status:'ok'},
+        {ico:'🧬',name:'Pedigree (TICA)',status:'ok'},
+        {ico:'🩺',name:'Health Certificate',status:'ok'},
+      ]
+    },
+    simba: {
+      name:'Simba', breed:'German Shepherd · 2 years', sex:'Male', dob:'03 May 2024',
+      colour:'Black & Tan', chip:'642094 1001 22782', passport:'RO-2024-GS-00993',
+      photo:'https://images.unsplash.com/photo-1589941013453-ec89f33b5e95?w=400&q=80&fit=crop',
+      vet:'Dr. Micu L. — Happy Paws Foundation (Partner)', type:'Adoption', listType:'🐕 Dog',
+      vax:[
+        {name:'Rabies',date:'08 Apr 2026',status:'ok'},
+        {name:'DHPP (5-in-1)',date:'08 Apr 2026',status:'ok'},
+        {name:'Leptospirosis',date:'08 Apr 2026',status:'ok'},
+        {name:'Anti-parasite',date:'08 Apr 2026',status:'ok'},
+      ],
+      docs:[
+        {ico:'🏠',name:'Shelter Intake Record',status:'ok'},
+        {ico:'💉',name:'Vaccination Booklet',status:'ok'},
+        {ico:'🔬',name:'Microchip Registration',status:'ok'},
+        {ico:'🐾',name:'Sterilisation Record',status:'ok'},
+        {ico:'🧸',name:'Behavioural Assessment',status:'ok'},
+      ]
+    },
+    thor: {
+      name:'Thor', breed:'Siberian Husky · 4 months', sex:'Male', dob:'12 Jan 2026',
+      colour:'Grey & White, Blue Eyes', chip:'642094 1001 66128', passport:'RO-2026-SH-00771',
+      photo:'https://images.unsplash.com/photo-1546527868-ccb7ee7dfa6a?w=400&q=80&fit=crop&crop=faces',
+      vet:'Dr. Dima R. — VetPro Sector 2 (Partner)', type:'Pedigree', listType:'🐕 Dog',
+      vax:[
+        {name:'Rabies',date:'25 Mar 2026',status:'ok'},
+        {name:'DHPP (5-in-1)',date:'25 Mar 2026',status:'ok'},
+        {name:'Leptospirosis',date:'25 Mar 2026',status:'ok'},
+        {name:'Bordetella',date:'25 Mar 2026',status:'ok'},
+      ],
+      docs:[
+        {ico:'📄',name:'Breeder Certificate (ANSVSA)',status:'ok'},
+        {ico:'💉',name:'Vaccination Booklet',status:'ok'},
+        {ico:'🔬',name:'Microchip Registration',status:'ok'},
+        {ico:'🧬',name:'Pedigree (FCI) + DNA Test',status:'ok'},
+        {ico:'🏆',name:'Import Permit (EU)',status:'ok'},
+      ]
+    }
+  };
+
+  function openPetId(key) {
+    const p = PET_DATA[key]; if (!p) return;
+    document.getElementById('pid-photo').style.backgroundImage = `url('${p.photo}')`;
+    document.getElementById('pid-name').textContent = p.name;
+    document.getElementById('pid-breed').textContent = p.breed + ' · ' + p.sex;
+    document.getElementById('pid-chip').textContent = p.chip;
+    document.getElementById('pid-passport').textContent = p.passport;
+    document.getElementById('pid-type-badge').textContent = p.listType;
+    document.getElementById('pid-listing-type').textContent = p.type;
+    document.getElementById('pid-dob').textContent = p.dob;
+    document.getElementById('pid-colour').textContent = p.colour;
+    document.getElementById('pid-sex').textContent = p.sex;
+    document.getElementById('pid-vet').textContent = p.vet;
+    // vaccinations
+    document.getElementById('pid-vax-list').innerHTML = p.vax.map(v => `
+      <div class="pid-vax-row">
+        <div class="pid-vax-dot" style="background:${v.status==='ok'?'#22C55E':'#F59E0B'}"></div>
+        <div class="pid-vax-name">${v.name}</div>
+        <div class="pid-vax-date">${v.date}</div>
+        <div class="pid-vax-ok ${v.status}">${v.status==='ok'?'✓ Valid':'Due'}</div>
+      </div>`).join('');
+    // docs
+    document.getElementById('pid-docs-list').innerHTML = p.docs.map(d => `
+      <div class="pid-doc-row">
+        <div class="pid-doc-ico">${d.ico}</div>
+        <div class="pid-doc-name">${d.name}</div>
+        <div class="pid-doc-status ok">✓ Verified</div>
+      </div>`).join('');
+    document.getElementById('pid-overlay').classList.add('open');
+    document.getElementById('pid-sheet').scrollTop = 0;
+  }
+
+  function closePetId() {
+    document.getElementById('pid-overlay').classList.remove('open');
+  }
+
+  // ── Marketplace listing data ──
+  const LISTING_DATA = {
+    bruno: {
+      price:'1,200 RON', priceClass:'', typePill:'br', typeTxt:'Breeder',
+      location:'Sector 1, Bucharest',
+      desc:'Bruno is a healthy, playful Golden Retriever puppy raised in a family home with children and other dogs. He is socialized, house-trained and comes with full FCI pedigree paperwork. Ready for his forever home on June 1.',
+      stats:[{v:'3 mo',l:'Age'},{v:'Male',l:'Sex'},{v:'FCI',l:'Pedigree'}],
+      seller:'Andrei P.', sellerMeta:'Breeder · Member since 2022 · 14 listings', sellerBadge:'✓ Verified Breeder',
+      rating:'⭐ 4.9', reviews:'61 reviews'
+    },
+    mimi: {
+      price:'Free', priceClass:'free', typePill:'ad', typeTxt:'Adoption',
+      location:'Sector 1, Bucharest',
+      desc:'Mimi is a calm and affectionate British Shorthair looking for a quiet, loving home. She is spayed, fully vaccinated, and microchipped. She is great with adults and older children. Rehomed due to owner relocation abroad.',
+      stats:[{v:'6 mo',l:'Age'},{v:'Female',l:'Sex'},{v:'Spayed',l:'Status'}],
+      seller:'Elena M.', sellerMeta:'Pet owner · 1 listing', sellerBadge:'✓ ID Verified',
+      rating:'⭐ 5.0', reviews:'3 reviews'
+    },
+    rex: {
+      price:'800 RON', priceClass:'', typePill:'sh', typeTxt:'Shelter',
+      location:'Sector 3, Bucharest',
+      desc:'Rex is a sweet, well-trained Poodle who was surrendered to our shelter after his elderly owner passed away. He knows basic commands, loves walks, and is excellent with other dogs. Looking for a patient, loving family.',
+      stats:[{v:'1 yr',l:'Age'},{v:'Male',l:'Sex'},{v:'Neutered',l:'Status'}],
+      seller:'Băneasa Municipal Shelter', sellerMeta:'Official shelter · 38 listings', sellerBadge:'✓ Licensed Shelter',
+      rating:'⭐ 4.7', reviews:'124 reviews'
+    },
+    nala: {
+      price:'2,500 RON', priceClass:'', typePill:'br', typeTxt:'Breeder',
+      location:'Sector 2, Bucharest',
+      desc:'Nala is a stunning Ragdoll kitten from TICA-registered parents. She has an incredibly gentle temperament — perfect for apartments. Comes with full health certificate, TICA pedigree, and two vet check-ups included.',
+      stats:[{v:'4 mo',l:'Age'},{v:'Female',l:'Sex'},{v:'TICA',l:'Pedigree'}],
+      seller:'Cristina S.', sellerMeta:'Breeder · Member since 2020 · 29 listings', sellerBadge:'✓ Verified Breeder',
+      rating:'⭐ 4.8', reviews:'89 reviews'
+    },
+    simba: {
+      price:'Free', priceClass:'free', typePill:'ad', typeTxt:'Adoption',
+      location:'Sector 6, Bucharest',
+      desc:'Simba is a loyal and intelligent German Shepherd looking for an active family. He has completed basic obedience training and behavioural assessment. He loves running and needs daily exercise. Adoption fee waived — just cover his microchip transfer.',
+      stats:[{v:'2 yr',l:'Age'},{v:'Male',l:'Sex'},{v:'Trained',l:'Status'}],
+      seller:'Happy Paws Foundation', sellerMeta:'NGO · Member since 2018 · 112 listings', sellerBadge:'✓ Registered NGO',
+      rating:'⭐ 4.9', reviews:'203 reviews'
+    },
+    thor: {
+      price:'3,500 RON', priceClass:'', typePill:'pg', typeTxt:'Pedigree',
+      location:'Sector 2, Bucharest',
+      desc:'Thor is a top-line Siberian Husky puppy with FCI pedigree and DNA parentage test. Both parents are health-screened (hips, eyes). He has striking blue eyes and a playful, outgoing character. Import permit included for EU buyers.',
+      stats:[{v:'4 mo',l:'Age'},{v:'Male',l:'Sex'},{v:'FCI+DNA',l:'Pedigree'}],
+      seller:'Dan R.', sellerMeta:'Breeder · Member since 2019 · 22 listings', sellerBadge:'✓ Verified Breeder',
+      rating:'⭐ 5.0', reviews:'47 reviews'
+    }
+  };
+
+  let currentPet = 'bruno';
+
+  function openListing(key) {
+    const p = PET_DATA[key];
+    const l = LISTING_DATA[key];
+    if (!p || !l) return;
+    currentPet = key;
+
+    // Hero photo
+    document.getElementById('pd-hero').style.backgroundImage = `url('${p.photo}')`;
+
+    // Type pill
+    const pill = document.getElementById('pd-type-pill');
+    pill.textContent = l.typeTxt;
+    pill.className = 'pd-hero-type ' + l.typePill;
+
+    // Title + price
+    document.getElementById('pd-name').textContent = p.name;
+    const priceEl = document.getElementById('pd-price');
+    priceEl.textContent = l.price;
+    priceEl.className = 'pd-price ' + l.priceClass;
+
+    // Meta tags
+    document.getElementById('pd-breed-tag').textContent = p.breed;
+    document.getElementById('pd-sex-tag').textContent = p.sex;
+    document.getElementById('pd-loc-tag').textContent = '📍 ' + l.location;
+
+    // Digital ID strip
+    document.getElementById('pd-chip-line').textContent = 'Chip: ' + p.chip + ' · Tap to verify';
+    document.getElementById('pd-id-strip').onclick = () => openPetId(key);
+
+    // Description
+    document.getElementById('pd-desc').textContent = l.desc;
+
+    // Stats
+    document.getElementById('pd-stats').innerHTML = l.stats.map(s =>
+      `<div class="pd-stat"><div class="pd-stat-val">${s.v}</div><div class="pd-stat-lbl">${s.l}</div></div>`
+    ).join('');
+
+    // Seller
+    document.getElementById('pd-seller-avatar').textContent = l.seller[0];
+    document.getElementById('pd-seller-name').textContent = l.seller;
+    document.getElementById('pd-seller-meta').textContent = l.sellerMeta;
+    document.getElementById('pd-seller-badge').textContent = l.sellerBadge;
+    document.getElementById('pd-stars').textContent = l.rating;
+    document.getElementById('pd-rcount').textContent = l.reviews;
+
+    // Location
+    document.getElementById('pd-location').textContent = '📍 ' + l.location;
+
+    goTo('pet-detail');
+  }
+
+  function sfSel(el) {
+    el.closest('.sf-select-row').querySelectorAll('.sf-opt').forEach(o => o.classList.remove('sel'));
+    el.classList.add('sel');
+  }
+
+  let prev = 'home';
+  function goTo(id) {
+    const cur = document.querySelector('.view.active');
+    if (cur) { prev = cur.id; cur.classList.remove('active'); }
+    const nxt = document.getElementById(id);
+    if (nxt) { nxt.classList.add('active'); const sc = nxt.querySelector('.scroll'); if (sc) sc.scrollTop = 0; }
+  }
+  function switchTab(id, el) {
+    goTo(id);
+    const dest = document.getElementById(id);
+    if (!dest) return;
+    dest.querySelectorAll('.ni').forEach(n => n.classList.remove('act'));
+    dest.querySelectorAll('.ni').forEach(n => { if ((n.getAttribute('onclick')||'').includes("'"+id+"'")) n.classList.add('act'); });
+  }
+  function fchip(el) {
+    el.closest('.filter-row').querySelectorAll('.fchip').forEach(c => c.classList.remove('act'));
+    el.classList.add('act');
+  }
+  function lfTab(t) {
+    ['lost','found','shelters'].forEach(x => {
+      document.getElementById('t-'+x).classList.toggle('act', x===t);
+      const el = document.getElementById('lf-'+x);
+      if (el) el.style.display = x===t ? 'block' : 'none';
+    });
+  }
+  let tt;
+  function showToast(msg) {
+    const t = document.getElementById('toast');
+    t.textContent = msg; t.classList.add('show');
+    clearTimeout(tt); tt = setTimeout(() => t.classList.remove('show'), 2800);
+  }
+  function dvType(el) {
+    el.closest('.dv-doc-types').querySelectorAll('.dv-dtype').forEach(c => c.classList.remove('act'));
+    el.classList.add('act');
+  }
+</script>
+</body>
+</html>
